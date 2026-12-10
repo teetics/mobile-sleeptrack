@@ -1,19 +1,24 @@
 package com.example.sleeptrack
 
 import com.example.sleeptrack.data.SleepRecordEntity
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 object RitualLogic {
+
+    private const val SIXTEEN_HOURS_MILLIS = 16L * 60L * 60L * 1000L
 
     /**
      * Ketukan 1: Ritual "Selamat Malam" -> membuat sesi tidur aktif berstatus OPEN.
      */
-    fun startGoodNightRitual(
+    fun startSleep(
         profileId: Long,
-        date: String,
-        sleepStart: String,
+        nowMillis: Long = System.currentTimeMillis(),
+        date: String = todayDateString(nowMillis),
+        sleepStart: String = formatTimeFromMillis(nowMillis),
         phoneUsage: Boolean = false,
-        reasons: List<String> = emptyList(),
-        startedAt: Long = System.currentTimeMillis()
+        reasons: List<String> = emptyList()
     ): SleepRecordEntity {
         return SleepRecordEntity(
             profileId = profileId,
@@ -26,14 +31,14 @@ object RitualLogic {
             reasons = reasons.filter { it in VALID_REASONS }.joinToString(","),
             note = "",
             status = "OPEN",
-            startedAt = startedAt
+            startedAt = nowMillis
         )
     }
 
     /**
-     * Ketukan 2: Ritual "Selamat Pagi" -> menutup sesi OPEN menjadi DONE dan menghitung durasi otomatis.
+     * Ketukan 2: Ritual "Selamat Pagi" -> menutup sesi OPEN menjadi DONE dan menghitung durasi.
      */
-    fun completeGoodMorningRitual(
+    fun finishSleep(
         openRecord: SleepRecordEntity,
         wakeUp: String,
         quality: String,
@@ -48,8 +53,8 @@ object RitualLogic {
         val duration = calculateSleepDuration(openRecord.sleepStart, trimmedWake)
             ?: return Result.failure(IllegalArgumentException("Jam bangun tidak valid."))
 
-        if (duration !in 60..1200) {
-            return Result.failure(IllegalArgumentException("Durasi tidur harus antara 1 sampai 20 jam."))
+        if (duration !in 60..960) {
+            return Result.failure(IllegalArgumentException("Durasi tidur harus antara 1 sampai 16 jam."))
         }
         if (quality !in VALID_QUALITIES) {
             return Result.failure(IllegalArgumentException("Pilih kualitas tidur yang tersedia."))
@@ -68,6 +73,17 @@ object RitualLogic {
             status = "DONE"
         )
         return Result.success(completed)
+    }
+
+    /**
+     * Mendeteksi catatan OPEN yang menggantung lebih dari 16 jam (lupa tekan Selamat Pagi).
+     */
+    fun isStaleOpen(
+        record: SleepRecordEntity,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Boolean {
+        if (record.status != "OPEN") return false
+        return (nowMillis - record.startedAt) > SIXTEEN_HOURS_MILLIS
     }
 
     /**
@@ -93,6 +109,12 @@ object RitualLogic {
         if (h !in 0..23 || m !in 0..59) return null
         val total = h * 60 + m
         return if (total >= 18 * 60) total - 18 * 60 else total + 6 * 60
+    }
+
+    fun formatTimeFromMillis(nowMillis: Long): String {
+        val sdf = SimpleDateFormat("HH:mm", Locale.US)
+        val cal = Calendar.getInstance().apply { timeInMillis = nowMillis }
+        return sdf.format(cal.time)
     }
 
     fun parseReasons(raw: String): List<String> =
