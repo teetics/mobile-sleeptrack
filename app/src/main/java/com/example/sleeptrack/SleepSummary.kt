@@ -13,7 +13,7 @@ fun calculateSleepSummary(
     records: List<SleepRecord>
 ): SleepSummary {
     val durations = records.mapNotNull { record ->
-        calculateSleepDuration(record.sleepStart, record.wakeUp)
+        calculateSleepDuration(record.sleepStart, record.wakeUp ?: "")
     }
 
     val averageDuration = if (durations.isNotEmpty()) {
