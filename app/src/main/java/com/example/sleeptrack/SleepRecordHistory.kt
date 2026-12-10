@@ -73,7 +73,7 @@ private fun SleepRecordCard(
 ) {
     val duration = calculateSleepDuration(
         sleepStart = record.sleepStart,
-        wakeUp = record.wakeUp
+        wakeUp = record.wakeUp ?: ""
     )
 
     val durationText = if (duration != null) {
@@ -107,7 +107,7 @@ private fun SleepRecordCard(
             )
 
             Text(
-                text = "Tidur: ${record.sleepStart}  •  Bangun: ${record.wakeUp}"
+                text = "Tidur: ${record.sleepStart}  •  Bangun: ${record.wakeUp ?: "-"}"
             )
 
             Text(
