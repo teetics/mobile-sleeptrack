@@ -68,9 +68,9 @@ class SleepUtilsTest {
     @Test
     fun summaryCountsRecordsAndQuality() {
         val records = listOf(
-            SleepRecord("2026-10-25", "22:00", "06:00", "Baik", false, ""),
-            SleepRecord("2026-10-26", "23:00", "05:00", "Cukup", true, ""),
-            SleepRecord("2026-10-27", "22:00", "05:00", "Baik", false, "")
+            SleepRecord(date = "2026-10-27", sleepStart = "22:00", wakeUp = "06:00", quality = "Baik", phoneUsage = false, note = ""),
+            SleepRecord(date = "2026-10-28", sleepStart = "23:00", wakeUp = "06:00", quality = "Baik", phoneUsage = true, note = ""),
+            SleepRecord(date = "2026-10-29", sleepStart = "00:00", wakeUp = "06:00", quality = "Cukup", phoneUsage = true, note = "")
         )
 
         val summary = calculateSleepSummary(records)
