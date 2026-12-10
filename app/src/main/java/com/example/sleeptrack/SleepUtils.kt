@@ -1,6 +1,7 @@
 package com.example.sleeptrack
 
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
 val VALID_QUALITIES = listOf("Buruk", "Cukup", "Baik")
@@ -57,6 +58,19 @@ fun isValidCalendarDate(date: String): Boolean {
     }
 }
 
+fun todayDateString(nowMillis: Long = System.currentTimeMillis()): String {
+    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    val cal = Calendar.getInstance().apply { timeInMillis = nowMillis }
+    return sdf.format(cal.time)
+}
+
+fun validateNickname(nickname: String): String? {
+    val trimmed = nickname.trim()
+    if (trimmed.isBlank()) return "Nama panggilan harus diisi."
+    if (trimmed.length !in 2..20) return "Nama panggilan harus 2 sampai 20 karakter."
+    return null
+}
+
 fun validateSleepRecord(
     date: String,
     sleepStart: String,
@@ -64,12 +78,16 @@ fun validateSleepRecord(
     quality: String,
     note: String = "",
     reasons: List<String> = emptyList(),
-    isDuplicateDate: Boolean = false
+    isDuplicateDate: Boolean = false,
+    todayDate: String = todayDateString()
 ): String? {
     val trimmedDate = date.trim()
     if (trimmedDate.isBlank()) return "Tanggal harus diisi."
     if (!isValidCalendarDate(trimmedDate)) {
         return "Format tanggal tidak valid (gunakan YYYY-MM-DD)."
+    }
+    if (trimmedDate > todayDate) {
+        return "Tanggal tidak boleh di masa depan."
     }
     if (isDuplicateDate) {
         return "Catatan untuk tanggal ini sudah ada."
@@ -78,8 +96,8 @@ fun validateSleepRecord(
     val duration = calculateSleepDuration(sleepStart, wakeUp)
         ?: return "Waktu tidur atau bangun tidak valid."
 
-    if (duration !in 60..1200) {
-        return "Durasi tidur harus antara 1 sampai 20 jam."
+    if (duration !in 60..960) {
+        return "Durasi tidur harus antara 1 sampai 16 jam."
     }
 
     if (quality !in VALID_QUALITIES) {
@@ -101,5 +119,5 @@ fun formatDuration(minutes: Int?): String {
     if (minutes == null || minutes <= 0) return "-"
     val hours = minutes / 60
     val mins = minutes % 60
-    return if (mins == 0) "$hours jam" else "$hours jam $mins menit"
+    return if (mins == 0) "${hours}j" else "${hours}j ${mins}m"
 }
