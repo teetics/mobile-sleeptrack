@@ -1,4 +1,3 @@
-
 package com.example.sleeptrack
 
 import androidx.compose.foundation.layout.Arrangement
@@ -10,51 +9,59 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.sleeptrack.ui.components.ClayCard
+import com.example.sleeptrack.ui.components.MimpyImage
+import com.example.sleeptrack.ui.components.MimpyPose
+import com.example.sleeptrack.ui.theme.MimpyTheme
+import com.example.sleeptrack.ui.theme.SleepTrackTheme
 
 @Composable
-fun SleepRecordHistory(records: List<SleepRecord>) {
+fun SleepRecordHistory(
+    records: List<SleepRecord>,
+    modifier: Modifier = Modifier
+) {
     if (records.isEmpty()) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = Color.White
-            ),
-            shape = RoundedCornerShape(16.dp)
+        ClayCard(
+            modifier = modifier.fillMaxWidth(),
+            containerColor = MimpyTheme.colors.surface
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = "Belum ada catatan tidur",
-                    fontWeight = FontWeight.SemiBold
+                MimpyImage(
+                    pose = MimpyPose.SLEEPY,
+                    size = 100.dp
                 )
 
                 Text(
-                    text = "Catatan yang kamu simpan akan muncul di sini.",
-                    color = Color.Gray,
-                    fontSize = 14.sp
+                    text = "Belum Ada Catatan Tidur",
+                    style = MimpyTheme.typography.headlineMedium,
+                    color = MimpyTheme.colors.textPrimary
+                )
+
+                Text(
+                    text = "Catatan yang kamu simpan akan muncul di sini bersama Mimpy.",
+                    style = MimpyTheme.typography.bodyMedium,
+                    color = MimpyTheme.colors.textSecondary
                 )
             }
         }
     } else {
         LazyColumn(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .heightIn(max = 420.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             itemsIndexed(records) { index, record ->
                 SleepRecordCard(
@@ -82,55 +89,88 @@ private fun SleepRecordCard(
         "Durasi tidak tersedia"
     }
 
-    Card(
+    ClayCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.White
-        ),
-        shape = RoundedCornerShape(16.dp)
+        containerColor = MimpyTheme.colors.surface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 text = "Catatan #$number",
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF536DFE)
+                style = MimpyTheme.typography.titleMedium,
+                color = MimpyTheme.colors.primary
             )
 
             Text(
-                text = "Tanggal: ${record.date}"
+                text = "Tanggal: ${record.date}",
+                style = MimpyTheme.typography.bodyMedium,
+                color = MimpyTheme.colors.textPrimary
             )
 
             Text(
-                text = "Tidur: ${record.sleepStart}  •  Bangun: ${record.wakeUp ?: "-"}"
+                text = "Tidur: ${record.sleepStart}  •  Bangun: ${record.wakeUp ?: "-"}",
+                style = MimpyTheme.typography.bodyMedium,
+                color = MimpyTheme.colors.textPrimary
             )
 
             Text(
                 text = "Durasi: $durationText",
-                fontWeight = FontWeight.SemiBold
+                style = MimpyTheme.typography.bodyMedium,
+                color = MimpyTheme.colors.textPrimary
             )
 
             Text(
-                text = "Kualitas tidur: ${record.quality}"
+                text = "Kualitas Tidur: ${record.quality}",
+                style = MimpyTheme.typography.bodyMedium,
+                color = MimpyTheme.colors.textPrimary
             )
 
             Text(
                 text = "Menggunakan ponsel sebelum tidur: " +
-                        if (record.phoneUsage) "Ya" else "Tidak"
+                        if (record.phoneUsage) "Ya" else "Tidak",
+                style = MimpyTheme.typography.bodyMedium,
+                color = MimpyTheme.colors.textSecondary
             )
 
             if (record.note.isNotBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
-                    text = "Catatan: ${record.note}"
+                    text = "Catatan: ${record.note}",
+                    style = MimpyTheme.typography.bodyMedium,
+                    color = MimpyTheme.colors.textPrimary
                 )
             }
         }
+    }
+}
+
+@Preview(name = "SleepRecordHistory Empty Light", showBackground = true, backgroundColor = 0xFFFDFBF7)
+@Composable
+fun SleepRecordHistoryEmptyLightPreview() {
+    SleepTrackTheme(darkTheme = false) {
+        SleepRecordHistory(records = emptyList(), modifier = Modifier.padding(16.dp))
+    }
+}
+
+@Preview(name = "SleepRecordHistory List Light", showBackground = true, backgroundColor = 0xFFFDFBF7)
+@Composable
+fun SleepRecordHistoryListLightPreview() {
+    val sampleRecords = listOf(
+        SleepRecord(
+            date = "2026-10-29",
+            sleepStart = "22:00",
+            wakeUp = "06:00",
+            quality = "Baik",
+            phoneUsage = false,
+            note = "Tidur nyenyak sekali."
+        )
+    )
+    SleepTrackTheme(darkTheme = false) {
+        SleepRecordHistory(records = sampleRecords, modifier = Modifier.padding(16.dp))
     }
 }

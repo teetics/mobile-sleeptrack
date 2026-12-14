@@ -1,4 +1,3 @@
-
 package com.example.sleeptrack
 
 import androidx.compose.foundation.layout.Arrangement
@@ -6,28 +5,33 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.sleeptrack.ui.components.ClayButton
+import com.example.sleeptrack.ui.components.ClayCard
+import com.example.sleeptrack.ui.components.ClayChip
+import com.example.sleeptrack.ui.theme.MimpyTheme
+import com.example.sleeptrack.ui.theme.SleepTrackTheme
 
 @Composable
 fun SleepRecordForm(
-    onSave: (SleepRecord) -> Unit
+    onSave: (SleepRecord) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var date by remember { mutableStateOf("") }
     var sleepStart by remember { mutableStateOf("22:00") }
@@ -37,20 +41,28 @@ fun SleepRecordForm(
     var note by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf("") }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.White
-        ),
-        shape = RoundedCornerShape(16.dp)
+    val textFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = MimpyTheme.colors.primary,
+        unfocusedBorderColor = MimpyTheme.colors.outline,
+        focusedLabelColor = MimpyTheme.colors.primary,
+        unfocusedLabelColor = MimpyTheme.colors.textSecondary,
+        focusedTextColor = MimpyTheme.colors.textPrimary,
+        unfocusedTextColor = MimpyTheme.colors.textPrimary,
+        cursorColor = MimpyTheme.colors.primary
+    )
+
+    ClayCard(
+        modifier = modifier.fillMaxWidth(),
+        containerColor = MimpyTheme.colors.surface
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = "Isi informasi tidurmu",
-                fontWeight = FontWeight.SemiBold
+                text = "Isi Informasi Tidurmu",
+                style = MimpyTheme.typography.headlineMedium,
+                color = MimpyTheme.colors.textPrimary
             )
 
             OutlinedTextField(
@@ -62,7 +74,8 @@ fun SleepRecordForm(
                 label = { Text("Tanggal (YYYY-MM-DD)") },
                 placeholder = { Text("2026-10-29") },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
+                colors = textFieldColors
             )
 
             OutlinedTextField(
@@ -71,12 +84,13 @@ fun SleepRecordForm(
                     sleepStart = it
                     errorMessage = ""
                 },
-                label = { Text("Mulai tidur (HH:mm)") },
+                label = { Text("Mulai Tidur (HH:mm)") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Ascii
-                )
+                ),
+                colors = textFieldColors
             )
 
             OutlinedTextField(
@@ -85,32 +99,45 @@ fun SleepRecordForm(
                     wakeUp = it
                     errorMessage = ""
                 },
-                label = { Text("Waktu bangun (HH:mm)") },
+                label = { Text("Waktu Bangun (HH:mm)") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Ascii
-                )
+                ),
+                colors = textFieldColors
             )
 
             Text(
-                text = "Kualitas tidur",
-                fontWeight = FontWeight.Medium
+                text = "Kualitas Tidur",
+                style = MimpyTheme.typography.titleMedium,
+                color = MimpyTheme.colors.textPrimary
             )
 
-            Column {
-                listOf("Buruk", "Cukup", "Baik").forEach { option ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                val qualities = listOf(
+                    "Baik" to MimpyTheme.colors.mintAccent,
+                    "Cukup" to MimpyTheme.colors.peachAccent,
+                    "Buruk" to MimpyTheme.colors.lavenderAccent
+                )
+
+                qualities.forEach { (option, accentColor) ->
+                    ClayChip(
+                        selected = (quality == option),
+                        onClick = {
+                            quality = option
+                            errorMessage = ""
+                        },
+                        selectedContainerColor = accentColor,
+                        selectedContentColor = MimpyTheme.colors.textPrimary
                     ) {
-                        RadioButton(
-                            selected = quality == option,
-                            onClick = {
-                                quality = option
-                                errorMessage = ""
-                            }
+                        Text(
+                            text = option,
+                            style = MimpyTheme.typography.labelMedium
                         )
-                        Text(option)
                     }
                 }
             }
@@ -122,40 +149,50 @@ fun SleepRecordForm(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Menggunakan HP sebelum tidur?",
-                        fontWeight = FontWeight.Medium
+                        text = "Menggunakan HP Sebelum Tidur?",
+                        style = MimpyTheme.typography.bodyMedium,
+                        color = MimpyTheme.colors.textPrimary
                     )
                     Text(
                         text = if (phoneUsage) "Ya" else "Tidak",
-                        color = Color.Gray
+                        style = MimpyTheme.typography.labelMedium,
+                        color = MimpyTheme.colors.textSecondary
                     )
                 }
 
                 Switch(
                     checked = phoneUsage,
-                    onCheckedChange = { phoneUsage = it }
+                    onCheckedChange = { phoneUsage = it },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MimpyTheme.colors.surface,
+                        checkedTrackColor = MimpyTheme.colors.primary,
+                        uncheckedThumbColor = MimpyTheme.colors.textSecondary,
+                        uncheckedTrackColor = MimpyTheme.colors.outline
+                    )
                 )
             }
 
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
-                label = { Text("Catatan tambahan (opsional)") },
+                label = { Text("Catatan Tambahan (opsional)") },
                 placeholder = {
                     Text("Ceritakan bagaimana tidurmu...")
                 },
                 modifier = Modifier.fillMaxWidth(),
-                minLines = 2
+                minLines = 2,
+                colors = textFieldColors
             )
 
             if (errorMessage.isNotBlank()) {
                 Text(
                     text = errorMessage,
-                    color = Color(0xFFB3261E)
+                    style = MimpyTheme.typography.bodyMedium,
+                    color = MimpyTheme.colors.peachAccent
                 )
             }
 
-            Button(
+            ClayButton(
                 onClick = {
                     val validationError = validateSleepRecord(
                         date = date,
@@ -180,31 +217,52 @@ fun SleepRecordForm(
                         errorMessage = ""
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = MimpyTheme.colors.primary,
+                contentColor = MimpyTheme.colors.background
             ) {
-                Text("Simpan Catatan")
+                Text(
+                    text = "Simpan Catatan",
+                    style = MimpyTheme.typography.titleMedium
+                )
             }
 
-            Surface(
+            ClayButton(
+                onClick = {
+                    date = ""
+                    sleepStart = "22:00"
+                    wakeUp = "06:00"
+                    quality = ""
+                    phoneUsage = false
+                    note = ""
+                    errorMessage = ""
+                },
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFFF5F6FA),
-                shape = RoundedCornerShape(10.dp)
+                containerColor = MimpyTheme.colors.primaryContainer,
+                contentColor = MimpyTheme.colors.textPrimary,
+                elevation = 2.dp
             ) {
-                TextButton(
-                    onClick = {
-                        date = ""
-                        sleepStart = "22:00"
-                        wakeUp = "06:00"
-                        quality = ""
-                        phoneUsage = false
-                        note = ""
-                        errorMessage = ""
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Reset Form")
-                }
+                Text(
+                    text = "Reset Form",
+                    style = MimpyTheme.typography.titleMedium
+                )
             }
         }
+    }
+}
+
+@Preview(name = "SleepRecordForm Light Mode", showBackground = true, backgroundColor = 0xFFFDFBF7)
+@Composable
+fun SleepRecordFormLightPreview() {
+    SleepTrackTheme(darkTheme = false) {
+        SleepRecordForm(onSave = {}, modifier = Modifier.padding(16.dp))
+    }
+}
+
+@Preview(name = "SleepRecordForm Night Mode", showBackground = true, backgroundColor = 0xFF141625)
+@Composable
+fun SleepRecordFormNightPreview() {
+    SleepTrackTheme(darkTheme = true) {
+        SleepRecordForm(onSave = {}, modifier = Modifier.padding(16.dp))
     }
 }
