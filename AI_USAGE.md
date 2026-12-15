@@ -1,29 +1,29 @@
-# AI Usage – SleepTrack
+# AI Usage – SleepTrack (Mimpy)
 
-## 1. Alat AI yang Digunakan
+Dokumen ini mencatat transparansi penggunaan asisten kecerdasan buatan (AI) sebagai alat bantu selama proses pengembangan proyek **Mimpy (SleepTrack HT-04)**.
 
-Selama pengembangan aplikasi SleepTrack, ChatGPT digunakan sebagai alat bantu untuk memahami konsep pemrograman, mendiskusikan solusi, dan membantu mengatasi kendala selama proses pengembangan.
+---
 
-## 2. Tujuan Penggunaan AI
+## 1. Catatan Penggunaan AI — Siti Nur Hadiah (Titis) / Tahap Awal (Commit 1–16)
+- **Alat AI:** ChatGPT / Gemini
+- **Tujuan:** Berdiskusi mengenai struktur Room Database (Entity, DAO, Repository), pengamanan PIN SHA-256 + salt, logika analitik `SleepInsightsEngine`, serta perancangan komponen UI Soft Claymorphism dasar.
+- **Verifikasi:** Seluruh kode yang disarankan diuji ulang, dipahami, dan disesuaikan dengan kebutuhan proyek sebelum digabungkan.
 
-AI digunakan untuk membantu proses pengembangan dalam beberapa hal berikut:
+---
 
-- Memahami sintaks Kotlin dan konsep dasar pemrograman.
-- Mendiskusikan cara menghitung durasi tidur, termasuk perhitungan yang melewati tengah malam.
-- Memahami proses validasi input dan penanganan kesalahan.
-- Menentukan kemungkinan skenario pengujian untuk fungsi perhitungan dan validasi.
-- Memahami pesan kesalahan dan mencari solusi atas kendala konfigurasi selama pengembangan.
+## 2. Catatan Penggunaan AI — Xander Covelin / Tahap Lanjutan (Commit 17–25)
 
-## 3. Pemeriksaan dan Verifikasi
+Berikut adalah rincian penggunaan AI oleh Xander Covelin dalam menyelesaikan implementasi fitur lanjutan, perbaikan defect, dan dokumentasi akhir:
 
-Saran yang diberikan oleh AI diperiksa sebelum diterapkan ke dalam proyek. Perilaku kode diuji melalui Android Studio dan unit test untuk memastikan fungsi yang dibuat menghasilkan keluaran sesuai harapan.
+| Tanggal | Alat AI | Prompt / Topik | Tujuan | Bagian yang Digunakan | Modifikasi / Pemahaman Mahasiswa |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **13 Des 2026** | ChatGPT | *"How to implement FormScreen in Jetpack Compose supporting both add and edit modes with Room DAO and unique date constraint handling."* | Memahami struktur form reaktif untuk mode tambah dan ubah serta penanganan *SQLiteConstraintException*. | Kerangka logika `saveSleepRecord` di `SleepViewModel.kt` dan struktur `FormScreen.kt`. | Mahasiswa menyesuaikan penanganan duplikat tanggal dan pesan error berbahasa Indonesia sesuai standar spesifikasi UAS. |
+| **14 Des 2026** | ChatGPT | *"Best practices for implementing DateRangePicker and dynamic filters in Jetpack Compose without typing (no-typing UI)."* | Menyusun filter multi-kriteria untuk layar Riwayat (`HistoryScreen.kt`) dengan *empty state* ganda. | Implementasi logika filter reaktif dan kondisi *empty state* 1 dan 2. | Mahasiswa menyesuaikan komponen `DateRangeField` dan `ClayChip` agar 100% tanpa mengetik (*no-typing*). |
+| **14 Des 2026** | ChatGPT | *"Implementing sleep rituals (Good Night OPEN session and Good Morning DONE conversion with 16-hour overdue check)."* | Mengembangkan logika anti-duplikasi sesi `OPEN` dan pengecekan durasi ritual pagi. | Fungsi `startGoodNightRitual`, `completeGoodMorningRitual`, dan dialog *"Lupa tekan pagi?"*. | Mahasiswa menambahkan *mutex* anti-klik ganda (`isSubmitting`) untuk mencegah *double tap* dan *crash*. |
+| **15 Des 2026** | ChatGPT | *"How to implement secure profile PIN change workflow and two-step confirmation dialog for wiping local Room database."* | Menyusun alur verifikasi PIN lama via `PinNumpad` dan konfirmasi hapus data bertahap. | Logika `changeProfilePin` dan dialog konfirmasi hapus 2 tahap di `ProfileScreen.kt`. | Mahasiswa memastikan `PinSecurity.verifyPin` terintegrasi dengan benar dan sesi `SessionManager` dibersihkan dengan aman. |
+| **15 Des 2026** | ChatGPT | *"Structuring comprehensive test cases markdown table for Android UAS project (25 test cases)."* | Menyusun tabel format Markdown untuk 25 test case (`TC-01` s.d. `TC-25`). | Struktur kolom dan skenario uji pada `docs/test-cases.md`. | Mahasiswa menyesuaikan hasil aktual berdasarkan verifikasi pengujian perangkat dan *unit test* di Android Studio. |
 
-Pengujian mencakup perhitungan durasi tidur, input waktu yang tidak valid, validasi data, dan perhitungan ringkasan tidur. Pada pengujian terakhir, seluruh unit test yang dijalankan berhasil (*passed*).
+---
 
-## 4. Tanggung Jawab Tim
-
-AI digunakan sebagai alat bantu selama proses pengembangan, bukan sebagai pengganti pemahaman terhadap aplikasi. Anggota tim tetap bertanggung jawab untuk memeriksa kode, memahami implementasi, menguji aplikasi, dan menjelaskan pekerjaan yang dilakukan saat presentasi proyek.
-
-## 5. Transparansi Penggunaan AI
-
-Dokumen ini dibuat untuk menjelaskan penggunaan AI sebagai alat bantu selama pengembangan SleepTrack. Tim bertanggung jawab atas implementasi akhir, pemeriksaan kode, dan hasil aplikasi yang dikembangkan.
+## 3. Tanggung Jawab Tim
+AI digunakan semata-mata sebagai alat bantu referensi dan diskusi teknis. Anggota tim (Titis & Xander) bertanggung jawab penuh atas pemahaman kode, pengujian fungsional, kelulusan *unit test*, serta penjelasan saat presentasi proyek UAS.
