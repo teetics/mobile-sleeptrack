@@ -1,12 +1,28 @@
 package com.example.sleeptrack.ui.navigation
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.example.sleeptrack.ui.components.MimpyImage
+import com.example.sleeptrack.ui.components.MimpyPose
+import com.example.sleeptrack.ui.components.SoftGradientBackground
 import com.example.sleeptrack.ui.screens.AuthScreen
 import com.example.sleeptrack.ui.screens.DetailScreen
 import com.example.sleeptrack.ui.screens.FormScreen
@@ -15,6 +31,7 @@ import com.example.sleeptrack.ui.screens.HomeScreen
 import com.example.sleeptrack.ui.screens.InsightsScreen
 import com.example.sleeptrack.ui.screens.OnboardingScreen
 import com.example.sleeptrack.ui.screens.ProfileScreen
+import com.example.sleeptrack.ui.theme.MimpyTheme
 import com.example.sleeptrack.ui.viewmodel.SleepViewModel
 
 @Composable
@@ -23,6 +40,46 @@ fun AppNavHost(
     viewModel: SleepViewModel,
     modifier: Modifier = Modifier
 ) {
+    val rawProfiles by viewModel.allProfiles.collectAsState()
+
+    var initialCheckDone by remember { mutableStateOf(false) }
+
+    LaunchedEffect(rawProfiles) {
+        val list = rawProfiles
+        if (!initialCheckDone && list != null) {
+            initialCheckDone = true
+            if (list.isEmpty()) {
+                navController.navigate(Screen.Onboarding.route) {
+                    popUpTo(Screen.Home.route) { inclusive = true }
+                }
+            } else {
+                navController.navigate(Screen.Auth.route) {
+                    popUpTo(Screen.Home.route) { inclusive = true }
+                }
+            }
+        }
+    }
+
+    if (!initialCheckDone && rawProfiles == null) {
+        SoftGradientBackground(modifier = modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                MimpyImage(pose = MimpyPose.HAPPY, size = 100.dp)
+                Text(
+                    text = "Memuat Mimpy...",
+                    style = MimpyTheme.typography.bodyMedium,
+                    color = MimpyTheme.colors.textSecondary
+                )
+            }
+        }
+        return
+    }
+
     NavHost(
         navController = navController,
         startDestination = Screen.Home.route,
@@ -64,6 +121,7 @@ fun AppNavHost(
         // Hidden Screen: Onboarding
         composable(Screen.Onboarding.route) {
             OnboardingScreen(
+                viewModel = viewModel,
                 onNavigateToAuth = { navController.navigate(Screen.Auth.route) },
                 onNavigateToHome = {
                     navController.navigate(Screen.Home.route) {
@@ -77,6 +135,8 @@ fun AppNavHost(
         composable(Screen.Auth.route) {
             AuthScreen(
                 viewModel = viewModel,
+                navController = navController,
+                onNavigateToOnboarding = { navController.navigate(Screen.Onboarding.route) },
                 onAuthSuccess = {
                     if (navController.previousBackStackEntry != null) {
                         navController.popBackStack()
