@@ -19,6 +19,11 @@ class SleepRepository(
 
     suspend fun deleteProfile(profile: ProfileEntity) = profileDao.delete(profile)
 
+    suspend fun wipeEverything() {
+        sleepRecordDao.deleteAll()
+        profileDao.deleteAll()
+    }
+
     // --- SleepRecord CRUD & Session Operations ---
     suspend fun insertRecord(record: SleepRecordEntity): Long = sleepRecordDao.insert(record)
 
@@ -26,6 +31,8 @@ class SleepRepository(
         sleepRecordDao.getAllByProfile(profileId)
 
     suspend fun getRecordById(id: Long): SleepRecordEntity? = sleepRecordDao.getById(id)
+
+    fun observeRecordById(id: Long): Flow<SleepRecordEntity?> = sleepRecordDao.observeById(id)
 
     suspend fun updateRecord(record: SleepRecordEntity) = sleepRecordDao.update(record)
 

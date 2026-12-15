@@ -1,114 +1,128 @@
-# SleepTrack — Aplikasi Pencatatan Kebiasaan Tidur Sehat
+# SleepTrack — Mimpy (SleepTrack HT-04)
 
-## 1. Informasi Proyek
+> *Teman tidur reaktif dan edukatif untuk mahasiswa — 100% offline-first berbasis Room Database dan Jetpack Compose.*
 
-- **Mata Kuliah:** Pemrograman Bergerak
-- **Kode Modul:** HT-04
-- **Kelompok:** 4
-- **Anggota Kelompok:**
-  - Siti Nur Hadiah — 322410015
-  - Xander Covelin — 322410017
-- **Teknologi:** Kotlin, Jetpack Compose, Material 3
+---
 
-## 2. Deskripsi Aplikasi
+## 1. Informasi Proyek & Akademik
 
-SleepTrack merupakan prototipe aplikasi Android untuk mencatat kebiasaan tidur sehari-hari. Pencatatan meliputi tanggal tidur, waktu mulai tidur, waktu bangun, kualitas tidur berdasarkan penilaian subjektif pengguna, penggunaan gawai sebelum tidur, serta catatan tambahan.
+| Atribut | Keterangan |
+| :--- | :--- |
+| **Nama Aplikasi** | **Mimpy** (Subjudul: **SleepTrack HT-04**) |
+| **Mata Kuliah** | Pemrograman Bergerak — SSI3140 (Semester 5) |
+| **Institusi** | Universitas Ma Chung |
+| **Dosen Pengampu** | Muhammad Nurwegiono, S.Kom., M.Kom. |
+| **Kelompok** | Kelompok 4 |
+| **Anggota Kelompok** | • Xander Covelin — 322410017<br>• Siti Nur Hadiah — 322410015 |
+| **Teknologi Utama** | Kotlin, Jetpack Compose, Material 3, Android Room, Navigation Compose |
 
-Aplikasi ini membantu pengguna melakukan pencatatan dan refleksi sederhana terhadap kebiasaan tidur agar pengguna dapat mengenali pola tidurnya berdasarkan catatan yang tersimpan.
+---
 
-## 3. Masalah dan Pengguna Sasaran
+## 2. Latar Belakang, Pengguna Sasaran, & Batas Keselamatan
 
-Kebiasaan tidur merupakan bagian dari kehidupan sehari-hari yang dapat dipantau melalui pencatatan sederhana. Tanpa catatan, pengguna mungkin kesulitan mengingat waktu tidur dan bangun serta menilai kebiasaan tidurnya.
+### A. Latar Belakang & Masalah
+Mahasiswa sering kali mengalami jadwal tidur yang tidak teratur akibat tuntutan tugas kuliah, kegiatan organisasi, serta kebiasaan menggunakan gawai (*screen time*) menjelang tidur. Pencatatan tidur konvensional umumnya terasa merepotkan karena mengharuskan pengguna mengetik waktu tidur secara manual saat sudah mengantuk atau baru bangun.
 
-SleepTrack ditujukan bagi pengguna yang ingin mencatat dan merefleksikan kebiasaan tidur secara mandiri.
+### B. Pengguna Sasaran
+Mahasiswa aktif berusia 18–24 tahun yang ingin memantau kebiasaan tidur harian secara mandiri tanpa memerlukan koneksi internet maupun perangkat *wearable* tambahan.
 
-## 4. Fitur Aplikasi
+### C. Tujuan Aplikasi
+Menyediakan pencatat tidur lokal (*offline-first* berbasis Room Database) dengan interaksi tanpa mengetik (*no-typing*), ritual dua ketukan (*Selamat Malam* & *Selamat Pagi*), ringkasan dan analisis pola tidur mingguan yang mudah dipahami, serta dukungan sosial ringan melalui fitur *Pamit Tidur*.
 
-- Formulir untuk mencatat tanggal tidur, waktu mulai tidur, waktu bangun, dan kualitas tidur.
-- Pencatatan penggunaan gawai sebelum tidur dan catatan tambahan.
-- Validasi input sesuai aturan yang diterapkan aplikasi.
-- Perhitungan durasi tidur berdasarkan waktu mulai tidur dan waktu bangun.
-- Riwayat catatan tidur dalam daftar.
-- Ringkasan jumlah catatan, rata-rata durasi tidur, dan kategori kualitas tidur.
-- Informasi edukatif mengenai kebiasaan tidur sehat.
+### D. Batas Keselamatan & Etika Tegas
+- **Bukan Alat Medis:** Aplikasi Mimpy bersifat **edukatif dan pemantauan mandiri (*self-monitoring*)**. Aplikasi ini **tidak mendiagnosis** insomnia, *sleep apnea*, maupun gangguan tidur klinis apa pun, serta tidak menggantikan konsultasi tenaga medis atau psikolog profesional.
+- **Bahasa Pengamatan Non-Klinis:** Seluruh umpan balik wawasan menggunakan bahasa pengamatan netral tanpa label diagnosis medis.
+- **Privasi Lokal 100%:** Seluruh data disimpan secara lokal di perangkat menggunakan Room Database tanpa pengiriman data ke server eksternal. Akses profil diamankan dengan PIN 4 digit yang di-*hash* menggunakan **SHA-256 + salt**.
 
-## 5. Teknologi yang Digunakan
+---
 
-- **Kotlin:** bahasa pemrograman aplikasi.
-- **Jetpack Compose:** pembuatan antarmuka Android.
-- **Material 3:** komponen dan gaya antarmuka.
-- **Compose State:** pengelolaan state agar antarmuka diperbarui saat data berubah.
-- **LazyColumn:** menampilkan daftar riwayat catatan tidur.
-- **Penyimpanan sementara:** data dikelola dalam memori aplikasi tanpa database pada tahap UTS.
+## 3. Evolusi Pengembangan dari UTS menuju UAS
 
-## 6. Model Data
+| Aspek | Prototipe UTS (v1.0-uts) | Aplikasi UAS — Mimpy (v1.0-uas) |
+| :--- | :--- | :--- |
+| **Arsitektur Navigasi** | 1 halaman (*single-screen*) ditumpuk dalam `LazyColumn`. | Multi-layar terstruktur menggunakan **Navigation Compose** dengan 13+ rute dan Bottom Navigation Bar. |
+| **Penyimpanan Data** | Dalam memori sementara (`mutableStateListOf`), data hilang saat aplikasi ditutup. | **Room Database** (SQLite lokal) dengan relasi 1-to-Many (`ProfileEntity` ──< `SleepRecordEntity`). |
+| **Interaksi Input** | Input teks manual untuk tanggal, jam, dan teks bebas. | **100% Tanpa Mengetik (*No-Typing*)** menggunakan kalender `DatePickerField`, roda jam `TimeWheelPicker`, *chip*, *toggle*, dan numpad taktil `PinNumpad`. |
+| **Keamanan & Multi-Profil** | Tidak ada profil dan keamanan PIN. | Manajemen multi-profil dengan autentikasi PIN 4 digit ter-*hash* SHA-256 + salt. |
+| **Fitur Utama** | Form dasar dan ringkasan sederhana di memori. | Ritual Selamat Malam (`OPEN`), Ritual Selamat Pagi (`DONE`), Isi Susulan, Pamit Tidur, Analisis Wawasan (`SleepInsightsEngine`), dan Data Demo 14 Malam. |
 
-Data catatan tidur direpresentasikan menggunakan data class `SleepRecord`, dengan properti:
+---
 
-- `date`: tanggal pencatatan.
-- `sleepStart`: waktu mulai tidur.
-- `wakeUp`: waktu bangun.
-- `quality`: kualitas tidur berdasarkan pilihan pengguna.
-- `phoneUsage`: informasi penggunaan gawai sebelum tidur.
-- `note`: catatan tambahan.
+## 4. Daftar Lengkap Layar Aplikasi (`ui/screens/`)
 
-## 7. Validasi dan Perhitungan
+1. **`OnboardingScreen`**: Alur 3 slide pengenalan aplikasi, kuis gaya tidur awal 5 pertanyaan (tanpa mengetik), dan wizard pembuatan profil (nama, avatar pose Mimpy, target jam tidur/bangun, PIN 4 digit).
+2. **`AuthScreen`**: Pemilihan profil tersimpan dan halaman login PIN 4 digit dengan penanganan salah PIN yang ramah tanpa *crash*.
+3. **`HomeScreen` (Beranda)**: Sapaan personal dengan maskot Mimpy dinamis, banner sesi tidur aktif (`OPEN`), 4 ringkasan utama Room reaktif (Flow), kartu Pita Keteraturan, Cerita Pagi, dan akses cepat ritual.
+4. **`HistoryScreen` (Riwayat)**: Daftar riwayat dengan filter rentang tanggal, filter kualitas, filter gawai, pengurutan Terbaru/Terlama, tombol Reset Filter, serta dua kondisi *empty state* berbeda dengan maskot Mimpy.
+5. **`FormScreen` (Form Tambah/Ubah)**: Formulir pencatatan dengan kalkulasi durasi *real-time*, validasi tanggal ganda, validasi durasi 1–16 jam, dan tiga tombol aksi (Simpan, Batal, Reset).
+6. **`DetailScreen` (Detail Catatan)**: Menampilkan rincian catatan tidur lengkap dengan tanggal, durasi, kualitas, alasan, gawai, dan catatan tambahan, serta tombol Ubah dan Hapus dengan dialog konfirmasi.
+7. **`GoodNightScreen` (Ritual Selamat Malam)**: Memulai sesi `OPEN`, meredupkan antarmuka, menampilkan status `"Sedang tidur..."`, serta pintasan kirim *Pamit Tidur*.
+8. **`GoodMorningScreen` (Ritual Selamat Pagi)**: Konfirmasi jam bangun (dengan deteksi otomatis sesi `OPEN` > 16 jam yang memunculkan dialog *"Lupa tekan pagi?"*), emoji kesegaran, alasan, dan penyelesaian catatan menjadi `DONE`.
+9. **`CatchUpScreen` (Isi Susulan)**: Mencatat hari lampau yang terlewat dengan tanggal lampau dan default jam target profil.
+10. **`PamitTidurScreen` (Pamit Tidur & Berbagi)**: 6+ template pesan obrolan, fitur Janji Tidur ke teman, dan berbagi kartu Gaya Tidur via `Intent.ACTION_SEND`.
+11. **`InsightsScreen` (Wawasan)**: Arketipe gaya tidur mingguan, alasan terbanyak, Pita Keteraturan, analisis Pola Tidurmu (terbuka setelah 14 catatan selesai), dan banner disclaimer edukatif.
+12. **`ProfileScreen` (Profil & Pengaturan)**: Edit identitas/avatar, target waktu, ganti PIN lama/baru via `PinNumpad`, tombol Isi Data Demo (14 Malam), Tentang Aplikasi, Keluar (Ganti Profil), dan Hapus Semua Data dengan konfirmasi 2 tahap.
+13. **`AboutScreen` (Tentang Aplikasi)**: Informasi versi, batas etika non-medis, dan penjelasan keamanan penyimpanan lokal 100%.
 
-Aplikasi memvalidasi kelengkapan tanggal, validitas waktu tidur dan bangun, serta pilihan kualitas tidur sesuai aturan yang diterapkan.
+---
 
-Durasi tidur dihitung berdasarkan selisih waktu mulai tidur dan waktu bangun. Perhitungan juga menangani kondisi ketika waktu bangun berada pada hari berikutnya.
+## 5. Model Data & Struktur Room Database
 
-Ringkasan diperbarui berdasarkan catatan yang tersimpan dalam daftar sementara.
+Aplikasi Mimpy menggunakan **Android Room Persistence Library** dengan relasi Foreign Key `CASCADE` dan Unique Index:
+- **`ProfileEntity`**: Menyimpan `id`, `nickname`, `avatarId`, `pinHash`, `salt`, `targetBedtime`, `targetWake`, `initialStyle`, dan `createdAt`.
+- **`SleepRecordEntity`**: Menyimpan `id`, `profileId`, `date`, `sleepStart`, `wakeUp`, `durationMinutes`, `quality`, `phoneUsage`, `reasons`, `note`, `status` (`"OPEN"` atau `"DONE"`), dan `startedAt`.
 
-## 8. Cara Menjalankan Aplikasi
+---
 
-1. Clone repository SleepTrack dari GitHub.
-2. Buka proyek menggunakan Android Studio.
-3. Tunggu hingga proses Gradle Sync selesai.
-4. Jalankan aplikasi menggunakan emulator Android atau perangkat Android yang terhubung.
-5. Masukkan data melalui formulir pencatatan tidur.
-6. Simpan catatan dan periksa riwayat serta ringkasan yang ditampilkan.
+## 6. Cara Menjalankan Aplikasi & Data Demo
 
-## 9. Wireframe dan Screenshot Aplikasi
+1. Clone repository proyek ke komputer lokal Anda.
+2. Buka proyek menggunakan **Android Studio** (Electric Eel atau versi terbaru).
+3. Tunggu proses **Gradle Sync** selesai.
+4. Hubungkan perangkat Android fisik atau jalankan emulator (minimal SDK 24).
+5. Jalankan aplikasi (`Run 'app'`).
+6. Ikuti alur Onboarding untuk membuat profil baru atau gunakan fitur **"Isi Data Demo (14 Malam)"** di menu Profil untuk langsung mengisi 14 hari riwayat tidur guna menguji fitur Wawasan dan Pola Tidurmu.
 
-Wireframe rancangan aplikasi tersedia di `docs/wireframe.png`.
+---
 
-### 9.1 Tampilan Awal
+## 7. Desain Wireframe, Alur Navigasi, & Screenshot Aplikasi
 
-![Tampilan awal SleepTrack](docs/screenshots/01-tampilan-awal.jpeg)
+### A. Tautan Rancangan Desain
+- Wireframe UAS: [`docs/wireframe-uas.png`](docs/wireframe-uas.png)
+- Alur Navigasi: [`docs/navigation-flow.png`](docs/navigation-flow.png)
+- Diagram ERD: [`docs/erd.png`](docs/erd.png)
 
-### 9.2 Form Pencatatan Tidur
+### B. Screenshot Antarmuka Utama
 
-![Form pencatatan tidur SleepTrack](docs/screenshots/02-form-pencatatan.jpeg)
+#### 1. Layar Beranda
+![Beranda Mimpy](docs/screenshots/01-beranda.png)
 
-### 9.3 Riwayat dan Ringkasan
+#### 2. Layar Riwayat & Filter
+![Riwayat dan Filter](docs/screenshots/02-riwayat-filter.png)
 
-![Riwayat dan ringkasan SleepTrack](docs/screenshots/03-riwayat-ringkasan.jpeg)
+#### 3. Formulir Pencatatan Tidur
+![Formulir Pencatatan](docs/screenshots/03-form.png)
 
-## 10. Pengujian Aplikasi
+#### 4. Detail Catatan & Konfirmasi Hapus
+![Detail Catatan](docs/screenshots/04-detail-hapus.png)
 
-Skenario pengujian, langkah pengujian, hasil yang diharapkan, hasil aktual, dan status pengujian didokumentasikan dalam [`docs/test-cases.md`](docs/test-cases.md).
+#### 5. Layar Wawasan & Analisis
+![Wawasan Tidur](docs/screenshots/05-wawasan.png)
 
-Pengujian mencakup kondisi awal aplikasi, input valid dan tidak valid, penambahan beberapa catatan, perhitungan ringkasan, serta tombol reset sesuai skenario pengujian UTS.
+---
 
-## 11. Batasan Aplikasi pada Tahap UTS
+## 8. Ringkasan Pengujian & Dokumentasi
 
-- Aplikasi merupakan prototipe untuk pencatatan dan pemantauan kebiasaan tidur.
-- Data disimpan sementara di memori aplikasi dan tidak menggunakan database.
-- Data sementara tidak dijamin tetap tersedia setelah aplikasi dimulai ulang atau proses aplikasi dihentikan.
-- Aplikasi bersifat edukatif dan bukan alat untuk mendiagnosis gangguan tidur.
+- **Unit Testing**: Seluruh **26 unit test** (`SleepUtilsTest` & `SleepRecordDaoTest`) lulus tanpa error (`BUILD SUCCESSFUL`).
+- **Skenario Pengujian**: 25 test case lengkap (`TC-01` s.d. `TC-25`) terdokumentasi dalam [`docs/test-cases.md`](docs/test-cases.md) dengan status **PASS**.
 
-## 12. Rencana Pengembangan pada Tahap UAS
+---
 
-Pengembangan berikutnya dapat mencakup:
+## 9. Dokumentasi Pendukung
 
-- Penyimpanan permanen menggunakan Room Database.
-- Fitur tambah, lihat, ubah, dan hapus catatan tidur.
-- Penyaringan catatan berdasarkan tanggal.
-- Ringkasan tidur mingguan dan tampilan detail sesuai kebutuhan tahap UAS.
-
-## 13. Dokumentasi Tambahan
-
-- [`docs/test-cases.md`](docs/test-cases.md) — skenario dan hasil pengujian.
-- [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) — kontribusi anggota kelompok.
-- [`AI_USAGE.md`](AI_USAGE.md) — dokumentasi penggunaan AI.
+- [`docs/test-cases.md`](docs/test-cases.md) — Skenario dan hasil pengujian lengkap (25 test case).
+- [`docs/UAS_CONCEPT.md`](docs/UAS_CONCEPT.md) — Konsep pengembangan dan batasan etika.
+- [`docs/database-design.md`](docs/database-design.md) — Kamus data tabel Room.
+- [`docs/design-tokens.md`](docs/design-tokens.md) — Spesifikasi warna Soft Claymorphism.
+- [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) — Pembagian kontribusi anggota kelompok.
+- [`AI_USAGE.md`](AI_USAGE.md) — Dokumentasi penggunaan asisten AI.

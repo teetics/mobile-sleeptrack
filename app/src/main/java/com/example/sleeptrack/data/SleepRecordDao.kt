@@ -20,6 +20,9 @@ interface SleepRecordDao {
     @Query("SELECT * FROM sleep_records WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): SleepRecordEntity?
 
+    @Query("SELECT * FROM sleep_records WHERE id = :id LIMIT 1")
+    fun observeById(id: Long): Flow<SleepRecordEntity?>
+
     @Update
     suspend fun update(record: SleepRecordEntity)
 
@@ -82,4 +85,7 @@ interface SleepRecordDao {
 
     @Query("SELECT COUNT(*) FROM sleep_records WHERE profileId = :profileId AND date = :date AND id != :excludeId")
     suspend fun countByDate(profileId: Long, date: String, excludeId: Long = 0L): Int
+
+    @Query("DELETE FROM sleep_records")
+    suspend fun deleteAll()
 }
