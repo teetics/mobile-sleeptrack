@@ -1,149 +1,31 @@
+# Dokumen Pengujian — Mimpy (SleepTrack HT-04)
 
-# Test Cases — SleepTrack
+Tabel berikut menyajikan 25 skenario pengujian komprehensif untuk aplikasi **Mimpy (SleepTrack HT-04)**, mencakup pengujian minimum UAS (`TC-01` s.d. `TC-16`) serta pengujian fitur lanjutan dan pengujian konfigurasi (`TC-17` s.d. `TC-25`).
 
-## 1. Informasi Pengujian
-
-- **Nama aplikasi:** SleepTrack
-- **Studi kasus:** HT-04 — SleepTrack (Kebiasaan Tidur Sehat)
-- **Platform:** Android
-- **Teknologi:** Kotlin, Jetpack Compose, Material 3
-- **Metode:** Pengujian manual (black-box)
-- **Tanggal pengujian:** 29/10/2026
-- **Penguji:** Xander dan Titis
-- **Versi aplikasi:** Prototipe UTS — penyimpanan sementara
-
-## 2. Tujuan Pengujian
-
-Pengujian dilakukan untuk memastikan aplikasi SleepTrack dapat menerima dan memvalidasi input kebiasaan tidur, menghitung durasi tidur, menyimpan catatan sementara, menampilkan riwayat, serta memperbarui ringkasan secara benar tanpa menyebabkan aplikasi crash.
-
-## 3. Daftar Test Case
-
-### TC-01 — Aplikasi pertama kali dibuka
-
-- **Langkah pengujian:**
-    1. Jalankan aplikasi SleepTrack.
-    2. Pastikan belum ada catatan yang disimpan.
-    3. Periksa bagian ringkasan dan riwayat tidur.
-- **Hasil yang diharapkan:** Aplikasi terbuka tanpa crash. Jumlah catatan dan rata-rata durasi menunjukkan nilai nol. Riwayat menampilkan empty state jika belum ada catatan.
-- **Hasil aktual:** Aplikasi terbuka dan kondisi awal benar.
-- **Status:** PASS
-
-### TC-02 — Menyimpan catatan dengan input valid
-
-- **Langkah pengujian:**
-    1. Isi tanggal dengan tanggal yang valid.
-    2. Masukkan waktu tidur 22:00.
-    3. Masukkan waktu bangun 06:00.
-    4. Pilih kualitas tidur Baik.
-    5. Isi atau pilih status penggunaan gawai sesuai form.
-    6. Tekan tombol simpan/tambah.
-- **Hasil yang diharapkan:** Catatan berhasil disimpan sementara dan ditampilkan pada riwayat. Ringkasan berubah sesuai data yang ditambahkan.
-- **Hasil aktual:** Data valid masuk ke riwayat dan ringkasan berubah.
-- **Status:** PASS
-
-### TC-03 — Input wajib kosong
-
-- **Langkah pengujian:**
-    1. Kosongkan tanggal atau input wajib lain yang tersedia.
-    2. Isi input lainnya jika diperlukan.
-    3. Tekan tombol simpan/tambah.
-- **Hasil yang diharapkan:** Aplikasi menampilkan pesan kesalahan yang mudah dipahami. Catatan yang tidak valid tidak ditambahkan dan aplikasi tidak crash.
-- **Hasil aktual:** Input wajib kosong ditolak dengan pesan yang jelas.
-- **Status:** PASS
-
-### TC-04 — Waktu tidur melewati tengah malam
-
-- **Langkah pengujian:**
-    1. Masukkan waktu tidur 22:00.
-    2. Masukkan waktu bangun 06:00.
-    3. Lengkapi input wajib dan simpan catatan.
-    4. Periksa durasi atau rata-rata pada ringkasan.
-- **Hasil yang diharapkan:** Durasi tidur dihitung sebagai 8 jam atau 480 menit. Jika hanya rata-rata yang ditampilkan, rata-rata untuk satu catatan ini adalah 8 jam.
-- **Hasil aktual:** Waktu 22:00–06:00 dihitung menjadi 8 jam.
-- **Status:** PASS
-
-### TC-05 — Waktu tidur dan bangun sama
-
-- **Langkah pengujian:**
-    1. Masukkan waktu tidur 22:00.
-    2. Masukkan waktu bangun 22:00.
-    3. Lengkapi input wajib dan tekan tombol simpan/tambah.
-- **Hasil yang diharapkan:** Durasi nol ditolak sesuai validasi aplikasi. Pesan kesalahan ditampilkan, jumlah catatan tidak bertambah, dan aplikasi tidak crash.
-- **Hasil aktual:** Waktu tidur dan bangun sama ditolak.
-- **Status:** PASS
-
-### TC-06 — Format atau nilai waktu tidak valid
-
-- **Langkah pengujian:**
-    1. Coba masukkan waktu dengan format salah atau nilai di luar rentang jam dan menit jika antarmuka mengizinkannya.
-    2. Tekan tombol simpan/tambah.
-    3. Periksa respons aplikasi.
-- **Hasil yang diharapkan:** Waktu tidak valid ditolak, pesan kesalahan ditampilkan, dan aplikasi tidak crash.
-- **Hasil aktual:** Waktu tidak valid ditolak tanpa crash.
-- **Status:** PASS
-
-### TC-07 — Menambahkan beberapa catatan ke riwayat
-
-- **Langkah pengujian:**
-    1. Simpan catatan pertama dengan waktu tidur 22:00 dan bangun 06:00.
-    2. Simpan catatan kedua dengan waktu tidur 23:00 dan bangun 05:00.
-    3. Buka atau gulir ke bagian riwayat tidur.
-- **Hasil yang diharapkan:** Kedua catatan tampil pada daftar riwayat. Setiap item menampilkan informasi tidur yang relevan dan daftar dapat digulir jika diperlukan.
-- **Hasil aktual:** Dua catatan tampil di riwayat.
-- **Status:** PASS
-
-### TC-08 — Perhitungan ringkasan tidur
-
-- **Langkah pengujian:**
-    1. Simpan catatan pertama dengan waktu 22:00–06:00 dan kualitas Baik.
-    2. Simpan catatan kedua dengan waktu 23:00–05:00 dan kualitas Cukup.
-    3. Periksa jumlah catatan, rata-rata durasi, dan ringkasan kualitas.
-- **Hasil yang diharapkan:**
-    - Total catatan: 2.
-    - Durasi catatan pertama: 8 jam.
-    - Durasi catatan kedua: 6 jam.
-    - Rata-rata durasi: 7 jam.
-    - Kualitas Baik: 1.
-    - Kualitas Cukup: 1.
-    - Kualitas Buruk: 0.
-- **Hasil aktual:** Jumlah, rata-rata, dan kualitas sesuai perhitungan.
-- **Status:** PASS
-
-### TC-09 — Tombol reset formulir
-
-- **Langkah pengujian:**
-    1. Isi beberapa kolom pada form.
-    2. Tekan tombol reset jika tersedia.
-    3. Periksa kondisi input setelah reset.
-- **Hasil yang diharapkan:** Input form kembali ke kondisi awal. Catatan yang telah tersimpan tetap ada, kecuali terdapat tindakan hapus terpisah.
-- **Hasil aktual:** Form kembali ke kondisi awal setelah reset.
-- **Status:** PASS
-
-### TC-10 — Aplikasi tetap berjalan setelah input tidak valid
-
-- **Langkah pengujian:**
-    1. Coba menyimpan input yang tidak valid.
-    2. Periksa pesan validasi dan pastikan aplikasi tetap terbuka.
-    3. Setelah itu, isi form dengan data yang valid dan coba simpan kembali.
-- **Hasil yang diharapkan:** Aplikasi tidak crash. Input tidak valid ditolak, dan pengguna tetap dapat melanjutkan penggunaan aplikasi.
-- **Hasil aktual:** Setelah input invalid, aplikasi tetap berjalan dan bisa digunakan kembali.
-- **Status:** PASS
-
-## 4. Rekapitulasi Hasil Pengujian
-
-| Keterangan | Jumlah |
-|---|-------:|
-| Total test case |     10 |
-| PASS |     10 |
-| FAIL |      0 |
-| Belum diuji |      0 |
-
-## 5. Temuan dan Perbaikan
-
-Pengujian telah dilakukan sesuai test case. Tidak ditemukan masalah yang menghambat pengujian.
-
-## 6. Kesimpulan
-
-Pengujian dilakukan untuk memeriksa validasi input, perhitungan durasi tidur, penyimpanan sementara, tampilan riwayat, dan pembaruan ringkasan SleepTrack.
-
-Hasil akhir pengujian dan jumlah PASS/FAIL diisi berdasarkan pengujian langsung pada aplikasi. Data SleepTrack pada tahap UTS disimpan sementara selama aplikasi berjalan dan belum menggunakan Room Database.
+| ID | Kategori | Skenario Pengujian | Langkah Uji | Hasil yang Diharapkan | Hasil Aktual | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **TC-01** | Minimum #1 | Aplikasi pertama dibuka — Layar awal/Dashboard tampil | Luncurkan aplikasi dalam kondisi *fresh install* tanpa profil tersimpan. | Aplikasi memuat struktur Room Database, mengecek keberadaan profil, dan menampilkan layar Onboarding tanpa *crash*. | Aplikasi berhasil mendeteksi database kosong dan menampilkan layar Onboarding dengan transisi lembut. | PASS |
+| **TC-02** | Minimum #2 | Database kosong — Empty state dengan maskot Mimpy | Buka tab Riwayat atau Beranda saat belum ada catatan tidur sama sekali. | Aplikasi menampilkan *empty state* yang ramah dengan ilustrasi maskot `MimpyImage` (pose mengantuk) dan ajakan menambah catatan. | Menampilkan ilustrasi `MimpyPose.SLEEPY` dengan teks `"Belum Ada Catatan Tidur"`. | PASS |
+| **TC-03** | Minimum #3 | Membuka daftar — Daftar riwayat tidur tampil | Tambahkan beberapa catatan tidur lalu buka menu/tab Riwayat. | Sistem menampilkan daftar catatan tidur dalam kontrol `LazyColumn` dan `ClayCard` dengan tanggal, jam, durasi, emoji kualitas, dan penanda gawai. | Daftar riwayat tampil rapi dan responsif. | PASS |
+| **TC-04** | Minimum #4 | Membuka form tambah — Komponen input form lengkap | Ketuk tombol tambah catatan (`+`) dari Beranda atau Riwayat. | Formulir pencatatan terbuka dengan komponen lengkap: `DatePickerField`, `TimePickerField`, `QualityEmojiSelector`, `ReasonChips`, `PhoneToggle`, dan kolom catatan. | Seluruh komponen input tanpa mengetik (*no-typing*) dan catatan teks tampil lengkap. | PASS |
+| **TC-05** | Minimum #5 | Menyimpan input valid — Data tersimpan ke Room | Isi tanggal, jam tidur & bangun, pilih kualitas, lalu ketuk `"Simpan Catatan"`. | Data divalidasi, disimpan ke Room Database via `SleepRepository`, memunculkan `Snackbar` konfirmasi, dan kembali ke layar sebelumnya. | Data berhasil tersimpan dan `Snackbar` `"Catatan tidur berhasil disimpan"` muncul. | PASS |
+| **TC-06** | Minimum #6 | Input wajib kosong — Validasi menolak data belum lengkap | Biarkan field tanggal atau waktu kosong lalu ketuk simpan. | Sistem menolak penyimpanan dan menampilkan pesan kesalahan berbahasa Indonesia yang jelas serta mengunci nilai default. | Pesan validasi tampil tepat di bawah komponen terkait. | PASS |
+| **TC-07** | Minimum #7 | Input angka berisi huruf — Kebijakan tanpa mengetik (*no-typing*) | Gunakan `TimeWheelPicker`, `DatePickerField`, dan `PinNumpad` yang didesain 100% tanpa teks bebas. | Karakter huruf dicegah secara total karena seluruh input menggunakan pemilih roda, kalender, dan numpad taktil tanpa keyboard sistem. | Tidak ada celah bagi pengguna untuk mengetik huruf pada input numerik/waktu/PIN. | PASS |
+| **TC-08** | Minimum #8 | Nilai negatif/tidak wajar — Validasi durasi & tanggal | Masukkan durasi < 1 jam atau > 16 jam, waktu tidur sama dengan bangun, atau tanggal masa depan. | Sistem menolak input, menampilkan peringatan durasi/tanggal tidak valid, dan mencegah penyimpanan. | Pesan peringatan merah/peach muncul dengan jelas tanpa *crash*. | PASS |
+| **TC-09** | Minimum #9 | Membuka detail — Informasi catatan sesuai ID | Ketuk salah satu item catatan di daftar Riwayat. | Layar Detail terbuka dan menampilkan informasi lengkap sesuai ID, serta otomatis kembali jika ID tidak ditemukan. | Informasi tanggal, durasi, kualitas, alasan, gawai, dan catatan tampil akurat. | PASS |
+| **TC-10** | Minimum #10 | Membuka form ubah — Data lama dimuat otomatis | Ketuk tombol `"Ubah Catatan"` pada layar Detail. | Formulir terbuka dalam mode Ubah dengan seluruh nilai lama (tanggal, jam, kualitas, gawai, alasan, catatan) terisi otomatis. | Nilai lama termuat sempurna di form. | PASS |
+| **TC-11** | Minimum #11 | Menyimpan perubahan — Data diperbarui reaktif | Ubah beberapa data pada mode Ubah lalu ketuk `"Simpan Perubahan"`. | Data diperbarui di Room, memunculkan `Snackbar`, serta menyegarkan layar Detail, Riwayat, dan Beranda secara reaktif. | Seluruh layar terkait langsung terbarui berkat reaktivitas `Flow`. | PASS |
+| **TC-12** | Minimum #12 | Membatalkan hapus — Tombol Batal pada dialog | Ketuk `"Hapus Catatan"` lalu pilih `"Batal"` pada `AlertDialog` konfirmasi. | Dialog tertutup, catatan tidak dihapus, dan data tetap utuh di database. | Data tetap aman tersimpan di database. | PASS |
+| **TC-13** | Minimum #13 | Mengonfirmasi hapus — Penghapusan permanen | Ketuk `"Hapus Catatan"` lalu pilih `"Hapus"` pada `AlertDialog`. | Catatan dihapus dari Room Database, `Snackbar` konfirmasi muncul, dan aplikasi kembali ke Riwayat. | Catatan terhapus permanen dengan aman. | PASS |
+| **TC-14** | Minimum #14 | Pencarian/filter — Filter riwayat reaktif | Gunakan `DateRangeField`, chip kualitas, chip gawai, dan urutan Terbaru/Terlama. | Daftar riwayat menyaring dan mengurutkan catatan sesuai kriteria secara instan; menampilkan empty state khusus jika kosong. | Fitur filter tanggal, kualitas, gawai, dan sort berfungsi sangat responsif. | PASS |
+| **TC-15** | Minimum #15 | Memeriksa dashboard — 4 ringkasan reaktif & cerita | Buka layar Beranda setelah beberapa catatan tersimpan. | Beranda menampilkan 4 metrik Room (total catatan, rata-rata durasi, kualitas terbanyak, catatan gawai), Pita Keteraturan, dan Cerita Pagi secara reaktif. | Metrik dashboard terhitung akurat dan reaktif terhadap perubahan data. | PASS |
+| **TC-16** | Minimum #16 | Membuka ulang aplikasi — Uji persistensi data | Tutup paksa aplikasi (*force close*) dari pengaturan sistem, lalu buka kembali. | Sesi aktif (`SessionManager`) dan data Room Database bertahan; pengguna disambut layar Auth/Dashboard tanpa kehilangan data. | Seluruh data dan status sesi persisten dengan sempurna setelah *restart*. | PASS |
+| **TC-17** | Fitur Ritual | Ritual Selamat Malam membuat sesi OPEN | Ketuk `"Mulai Tidur Sekarang"` pada Ritual Selamat Malam. | Membuat catatan baru berstatus `OPEN`, meredupkan antarmuka, menampilkan status `"Sedang tidur..."`, dan mencegah duplikasi sesi saat ditekan ulang. | Sesi `OPEN` aktif berjalan tanpa duplikasi data. | PASS |
+| **TC-18** | Fitur Ritual | Ritual Selamat Pagi menyelesaikan sesi ke DONE | Ketuk `"Bangun / Selamat Pagi"`, sesuaikan jam bangun, pilih kualitas & alasan, lalu selesaikan tidur. | Memperbarui catatan `OPEN` dengan `wakeUp`, durasi, kualitas, alasan, gawai, dan mengubah status menjadi `DONE`. | Catatan berhasil diselesaikan menjadi `DONE` dan masuk ke riwayat. | PASS |
+| **TC-19** | Fitur Ritual | Deteksi catatan OPEN basi (> 16 jam) | Simulasikan sesi `OPEN` yang berjalan > 16 jam lalu buka ritual pagi. | Aplikasi otomatis memunculkan `AlertDialog` `"Lupa tekan pagi?"` dan meminta pengguna menyesuaikan jam bangun. | Dialog peringatan 16 jam tampil tepat waktu. | PASS |
+| **TC-20** | Fitur Ritual | Isi Susulan untuk hari yang terlewat | Buka menu Isi Susulan, pilih tanggal lampau, lalu simpan catatan. | Menyimpan catatan masa lalu dengan status `DONE` dengan validasi tanggal unik dan rentang wajar. | Catatan susulan berhasil dimasukkan ke riwayat. | PASS |
+| **TC-21** | Keamanan | Verifikasi PIN login & ganti PIN aman | Masukkan PIN salah saat login atau verifikasi PIN lama saat ganti PIN. | Sistem menolak akses/perubahan dengan pesan error ramah Bahasa Indonesia tanpa *crash*, serta mendukung hapus semua data 2 tahap. | Keamanan PIN dan dialog ganti/hapus profil berfungsi tangguh. | PASS |
+| **TC-22** | Berbagi | Pamit Tidur & Berbagi Aman | Gunakan fitur Pamit Tidur (6+ template), Janji Tidur, dan Berbagi Gaya Tidur. | Membuka Android Share Sheet (`Intent.ACTION_SEND`) dengan aman; ditangani `try-catch` tanpa aplikasi *crash* jika tidak ada aplikasi tujuan. | Berbagi teks berjalan mulus tanpa memerlukan izin khusus (`READ_CONTACTS` dsb.). | PASS |
+| **TC-23** | Wawasan | Analisis Wawasan & Batas Etika | Buka menu Wawasan dengan jumlah catatan < 14 dan >= 14, serta baca disclaimer. | Menampilkan Gaya Tidur mingguan, sisa progres (< 14) atau analisis Pola Tidurmu (>= 14), serta banner disclaimer edukatif. | Analisis dan batasan etika non-medis tampil sesuai spesifikasi UAS. | PASS |
+| **TC-24** | Konfigurasi | Uji Rotasi Layar (Portrait <-> Landscape) | Putar perangkat saat mengisi form, melihat riwayat, atau menjalankan ritual. | State input sementara (`rememberSaveable` / ViewModel) dipertahankan, mencegah kehilangan data atau *crash*. | Rotasi layar ditangani mulus tanpa mereset input pengguna. | PASS |
+| **TC-25** | Tema | Uji Tema Malam (Dark Mode) | Aktifkan Dark Mode pada sistem Android / penguji. | Seluruh komponen, kartu clay, tombol, dialog, dan teks menggunakan token `MimpyTheme.colors` dengan kontras yang sangat jelas. | Tampilan Mode Malam sangat kontras, estetis, dan tanpa warna *hardcoded*. | PASS |
