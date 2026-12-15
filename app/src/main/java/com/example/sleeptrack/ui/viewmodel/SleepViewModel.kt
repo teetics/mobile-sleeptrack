@@ -155,6 +155,42 @@ class SleepViewModel(
         }
     }
 
+    suspend fun saveSleepRecord(record: SleepRecordEntity): Result<Long> {
+        val currentProfileId = _activeProfileId.value
+        if (currentProfileId <= 0L) {
+            return Result.failure(Exception("Profil aktif tidak ditemukan. Silakan login terlebih dahulu."))
+        }
+
+        val recordToSave = record.copy(
+            profileId = currentProfileId,
+            status = "DONE"
+        )
+
+        val isDuplicate = repository.isDateDuplicate(
+            profileId = currentProfileId,
+            date = recordToSave.date,
+            excludeId = recordToSave.id
+        )
+
+        if (isDuplicate) {
+            return Result.failure(Exception("Catatan untuk tanggal ini sudah ada."))
+        }
+
+        return try {
+            if (recordToSave.id <= 0L) {
+                val newId = repository.insertRecord(recordToSave)
+                Result.success(newId)
+            } else {
+                repository.updateRecord(recordToSave)
+                Result.success(recordToSave.id)
+            }
+        } catch (e: android.database.sqlite.SQLiteConstraintException) {
+            Result.failure(Exception("Catatan untuk tanggal ini sudah ada."))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     fun insertRecord(record: SleepRecordEntity, onComplete: (Long) -> Unit = {}) {
         viewModelScope.launch {
             val currentId = _activeProfileId.value

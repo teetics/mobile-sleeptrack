@@ -3,11 +3,12 @@ package com.example.sleeptrack.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -17,28 +18,41 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.sleeptrack.calculateSleepDuration
 import com.example.sleeptrack.data.SleepRecordEntity
+import com.example.sleeptrack.formatDuration
+import com.example.sleeptrack.todayDateString
 import com.example.sleeptrack.ui.components.ClayButton
 import com.example.sleeptrack.ui.components.ClayCard
-import com.example.sleeptrack.ui.components.ClayChip
+import com.example.sleeptrack.ui.components.DatePickerField
+import com.example.sleeptrack.ui.components.PhoneToggle
+import com.example.sleeptrack.ui.components.QualityEmojiSelector
+import com.example.sleeptrack.ui.components.ReasonChips
+import com.example.sleeptrack.ui.components.SoftGradientBackground
+import com.example.sleeptrack.ui.components.TimePickerField
 import com.example.sleeptrack.ui.theme.MimpyTheme
+import com.example.sleeptrack.ui.theme.SleepTrackTheme
 import com.example.sleeptrack.ui.viewmodel.SleepViewModel
 import com.example.sleeptrack.validateSleepRecord
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,13 +63,51 @@ fun FormScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var date by remember { mutableStateOf("") }
-    var sleepStart by remember { mutableStateOf("22:00") }
-    var wakeUp by remember { mutableStateOf("06:00") }
+    val activeProfile by viewModel.profile.collectAsState()
+    val isEditMode = recordId != null && recordId > 0L
+
+    var date by remember { mutableStateOf(todayDateString()) }
+    var sleepStart by remember { mutableStateOf("22:30") }
+    var wakeUp by remember { mutableStateOf("06:30") }
     var quality by remember { mutableStateOf("Baik") }
+    var reasonsList by remember { mutableStateOf<List<String>>(emptyList()) }
     var phoneUsage by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
-    var errorMessage by remember { mutableStateOf("") }
+
+    var initialRecord by remember { mutableStateOf<SleepRecordEntity?>(null) }
+
+    var dateError by remember { mutableStateOf("") }
+    var timeError by remember { mutableStateOf("") }
+    var noteError by remember { mutableStateOf("") }
+    var generalError by remember { mutableStateOf("") }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(recordId, activeProfile) {
+        if (isEditMode) {
+            val loaded = viewModel.getRecordById(recordId)
+            if (loaded != null) {
+                initialRecord = loaded
+                date = loaded.date
+                sleepStart = loaded.sleepStart
+                wakeUp = loaded.wakeUp ?: "06:30"
+                quality = loaded.quality.ifBlank { "Baik" }
+                phoneUsage = loaded.phoneUsage
+                reasonsList = if (loaded.reasons.isNotBlank()) {
+                    loaded.reasons.split(",").map { it.trim() }.filter { it.isNotBlank() }
+                } else emptyList()
+                note = loaded.note
+            }
+        } else {
+            sleepStart = activeProfile?.targetBedtime ?: "22:30"
+            wakeUp = activeProfile?.targetWake ?: "06:30"
+        }
+    }
+
+    val calculatedDuration = remember(sleepStart, wakeUp) {
+        calculateSleepDuration(sleepStart, wakeUp)
+    }
 
     val textFieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = MimpyTheme.colors.primary,
@@ -72,7 +124,7 @@ fun FormScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (recordId != null) "Edit Catatan Tidur" else "Tambah Catatan Tidur",
+                        text = if (isEditMode) "Ubah Catatan Tidur" else "Tambah Catatan Tidur",
                         style = MimpyTheme.typography.titleMedium,
                         color = MimpyTheme.colors.textPrimary
                     )
@@ -91,209 +143,349 @@ fun FormScreen(
                 )
             )
         },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         containerColor = MimpyTheme.colors.background
     ) { innerPadding ->
-        Column(
+        SoftGradientBackground(
             modifier = modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            ClayCard(
-                modifier = Modifier.fillMaxWidth(),
-                containerColor = MimpyTheme.colors.surface
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ClayCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MimpyTheme.colors.surface
                 ) {
-                    Text(
-                        text = "Formulir Pencatatan",
-                        style = MimpyTheme.typography.headlineMedium,
-                        color = MimpyTheme.colors.textPrimary
-                    )
-
-                    OutlinedTextField(
-                        value = date,
-                        onValueChange = {
-                            date = it
-                            errorMessage = ""
-                        },
-                        label = { Text("Tanggal (YYYY-MM-DD)") },
-                        placeholder = { Text("2026-10-29") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        colors = textFieldColors
-                    )
-
-                    OutlinedTextField(
-                        value = sleepStart,
-                        onValueChange = {
-                            sleepStart = it
-                            errorMessage = ""
-                        },
-                        label = { Text("Mulai Tidur (HH:mm)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                        colors = textFieldColors
-                    )
-
-                    OutlinedTextField(
-                        value = wakeUp,
-                        onValueChange = {
-                            wakeUp = it
-                            errorMessage = ""
-                        },
-                        label = { Text("Waktu Bangun (HH:mm)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                        colors = textFieldColors
-                    )
-
-                    Text(
-                        text = "Kualitas Tidur",
-                        style = MimpyTheme.typography.titleMedium,
-                        color = MimpyTheme.colors.textPrimary
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        val qualities = listOf(
-                            "Baik" to MimpyTheme.colors.mintAccent,
-                            "Cukup" to MimpyTheme.colors.peachAccent,
-                            "Buruk" to MimpyTheme.colors.lavenderAccent
+                        Text(
+                            text = if (isEditMode) "Formulir Ubah Catatan" else "Formulir Catat Tidur",
+                            style = MimpyTheme.typography.headlineMedium,
+                            color = MimpyTheme.colors.textPrimary
                         )
 
-                        qualities.forEach { (option, accentColor) ->
-                            ClayChip(
-                                selected = (quality == option),
-                                onClick = {
-                                    quality = option
-                                    errorMessage = ""
+                        // 1. Tanggal (DatePickerField)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            DatePickerField(
+                                selectedDate = date,
+                                onDateSelected = {
+                                    date = it
+                                    dateError = ""
+                                    generalError = ""
                                 },
-                                selectedContainerColor = accentColor,
-                                selectedContentColor = MimpyTheme.colors.textPrimary
-                            ) {
+                                label = "Tanggal Tidur"
+                            )
+                            if (dateError.isNotBlank()) {
                                 Text(
-                                    text = option,
-                                    style = MimpyTheme.typography.labelMedium
+                                    text = dateError,
+                                    style = MimpyTheme.typography.labelMedium,
+                                    color = MimpyTheme.colors.peachAccent
                                 )
                             }
                         }
-                    }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Menggunakan HP Sebelum Tidur?",
-                                style = MimpyTheme.typography.bodyMedium,
-                                color = MimpyTheme.colors.textPrimary
-                            )
-                            Text(
-                                text = if (phoneUsage) "Ya" else "Tidak",
-                                style = MimpyTheme.typography.labelMedium,
-                                color = MimpyTheme.colors.textSecondary
-                            )
-                        }
-
-                        Switch(
-                            checked = phoneUsage,
-                            onCheckedChange = { phoneUsage = it },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = MimpyTheme.colors.surface,
-                                checkedTrackColor = MimpyTheme.colors.primary,
-                                uncheckedThumbColor = MimpyTheme.colors.textSecondary,
-                                uncheckedTrackColor = MimpyTheme.colors.outline
-                            )
-                        )
-                    }
-
-                    OutlinedTextField(
-                        value = note,
-                        onValueChange = { note = it },
-                        label = { Text("Catatan Tambahan (opsional)") },
-                        placeholder = { Text("Ceritakan bagaimana tidurmu...") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 2,
-                        colors = textFieldColors
-                    )
-
-                    if (errorMessage.isNotBlank()) {
-                        Text(
-                            text = errorMessage,
-                            style = MimpyTheme.typography.bodyMedium,
-                            color = MimpyTheme.colors.peachAccent
-                        )
-                    }
-
-                    ClayButton(
-                        onClick = {
-                            val validationError = validateSleepRecord(
-                                date = date,
-                                sleepStart = sleepStart,
-                                wakeUp = wakeUp,
-                                quality = quality
-                            )
-
-                            if (validationError != null) {
-                                errorMessage = validationError
-                            } else {
-                                val duration = calculateSleepDuration(sleepStart, wakeUp) ?: 480
-                                val record = SleepRecordEntity(
-                                    id = recordId ?: 0L,
-                                    profileId = 1L,
-                                    date = date.trim(),
-                                    sleepStart = sleepStart,
-                                    wakeUp = wakeUp,
-                                    durationMinutes = duration,
-                                    quality = quality,
-                                    phoneUsage = phoneUsage,
-                                    reasons = "",
-                                    note = note.trim(),
-                                    status = "DONE",
-                                    startedAt = System.currentTimeMillis()
+                        // 2. Jam Tidur & Jam Bangun (TimePickerFields)
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                TimePickerField(
+                                    selectedTime = sleepStart,
+                                    onTimeSelected = {
+                                        sleepStart = it
+                                        timeError = ""
+                                        generalError = ""
+                                    },
+                                    label = "Mulai Tidur",
+                                    modifier = Modifier.weight(1f)
                                 )
 
-                                if (recordId == null || recordId == 0L) {
-                                    viewModel.insertRecord(record) { onSaveComplete() }
+                                TimePickerField(
+                                    selectedTime = wakeUp,
+                                    onTimeSelected = {
+                                        wakeUp = it
+                                        timeError = ""
+                                        generalError = ""
+                                    },
+                                    label = "Waktu Bangun",
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            // Live Real-Time Duration Card
+                            ClayCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                containerColor = if (calculatedDuration != null && calculatedDuration in 60..960) {
+                                    MimpyTheme.colors.primaryContainer
                                 } else {
-                                    viewModel.updateRecord(record) { onSaveComplete() }
+                                    MimpyTheme.colors.peachAccent.copy(alpha = 0.2f)
+                                }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Durasi Terhitung:",
+                                        style = MimpyTheme.typography.labelMedium,
+                                        color = MimpyTheme.colors.textSecondary
+                                    )
+                                    Text(
+                                        text = if (calculatedDuration != null) formatDuration(calculatedDuration) else "Jam tidak valid",
+                                        style = MimpyTheme.typography.titleMedium,
+                                        color = if (calculatedDuration != null && calculatedDuration in 60..960) {
+                                            MimpyTheme.colors.primary
+                                        } else {
+                                            MimpyTheme.colors.peachAccent
+                                        }
+                                    )
                                 }
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        containerColor = MimpyTheme.colors.primary,
-                        contentColor = MimpyTheme.colors.background
-                    ) {
-                        Text(
-                            text = "Simpan Catatan",
-                            style = MimpyTheme.typography.titleMedium
-                        )
-                    }
 
-                    ClayButton(
-                        onClick = onBack,
-                        modifier = Modifier.fillMaxWidth(),
-                        containerColor = MimpyTheme.colors.primaryContainer,
-                        contentColor = MimpyTheme.colors.textPrimary
-                    ) {
-                        Text(
-                            text = "Batal",
-                            style = MimpyTheme.typography.titleMedium
+                            if (timeError.isNotBlank()) {
+                                Text(
+                                    text = timeError,
+                                    style = MimpyTheme.typography.labelMedium,
+                                    color = MimpyTheme.colors.peachAccent
+                                )
+                            } else if (calculatedDuration == null) {
+                                Text(
+                                    text = "Jam tidur dan jam bangun tidak boleh sama.",
+                                    style = MimpyTheme.typography.labelMedium,
+                                    color = MimpyTheme.colors.peachAccent
+                                )
+                            } else if (calculatedDuration !in 60..960) {
+                                Text(
+                                    text = "Durasi tidur harus antara 1 jam (60m) sampai 16 jam (960m).",
+                                    style = MimpyTheme.typography.labelMedium,
+                                    color = MimpyTheme.colors.peachAccent
+                                )
+                            }
+                        }
+
+                        // 3. Kualitas Tidur (QualityEmojiSelector)
+                        QualityEmojiSelector(
+                            selectedQuality = quality,
+                            onQualitySelected = {
+                                quality = it
+                                generalError = ""
+                            }
                         )
+
+                        // 4. Alasan Begadang (ReasonChips)
+                        ReasonChips(
+                            selectedReasons = reasonsList,
+                            onReasonsChanged = { reasonsList = it }
+                        )
+
+                        // 5. Penggunaan Gawai (PhoneToggle)
+                        PhoneToggle(
+                            phoneUsage = phoneUsage,
+                            onPhoneUsageChanged = { phoneUsage = it }
+                        )
+
+                        // 6. Catatan (OutlinedTextField)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            OutlinedTextField(
+                                value = note,
+                                onValueChange = {
+                                    if (it.length <= 200) {
+                                        note = it
+                                        noteError = ""
+                                        generalError = ""
+                                    } else {
+                                        noteError = "Catatan maksimal 200 karakter."
+                                    }
+                                },
+                                label = { Text("Catatan Tambahan (opsional)") },
+                                placeholder = { Text("Ceritakan kondisi tidurmu hari ini...") },
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 2,
+                                colors = textFieldColors,
+                                supportingText = {
+                                    Text(
+                                        text = "${note.length}/200",
+                                        modifier = Modifier.fillMaxWidth(),
+                                        textAlign = TextAlign.End,
+                                        style = MimpyTheme.typography.labelMedium,
+                                        color = if (note.length > 200) MimpyTheme.colors.peachAccent else MimpyTheme.colors.textSecondary
+                                    )
+                                }
+                            )
+
+                            if (noteError.isNotBlank()) {
+                                Text(
+                                    text = noteError,
+                                    style = MimpyTheme.typography.labelMedium,
+                                    color = MimpyTheme.colors.peachAccent
+                                )
+                            }
+                        }
+
+                        if (generalError.isNotBlank()) {
+                            Text(
+                                text = generalError,
+                                style = MimpyTheme.typography.bodyMedium,
+                                color = MimpyTheme.colors.peachAccent
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Action Buttons: Simpan, Batal, Reset
+                        ClayButton(
+                            onClick = {
+                                val valErr = validateSleepRecord(
+                                    date = date,
+                                    sleepStart = sleepStart,
+                                    wakeUp = wakeUp,
+                                    quality = quality,
+                                    note = note,
+                                    reasons = reasonsList
+                                )
+
+                                if (valErr != null) {
+                                    generalError = valErr
+                                    if (valErr.contains("Tanggal")) dateError = valErr
+                                    if (valErr.contains("Durasi") || valErr.contains("Waktu")) timeError = valErr
+                                    if (valErr.contains("Catatan")) noteError = valErr
+
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar("Gagal menyimpan: $valErr")
+                                    }
+                                } else {
+                                    val duration = calculatedDuration ?: 480
+                                    val reasonsStr = reasonsList.joinToString(",")
+                                    val currentRecordId = recordId ?: 0L
+                                    val isEditing = currentRecordId > 0L
+
+                                    val recordToSave = SleepRecordEntity(
+                                        id = currentRecordId,
+                                        profileId = activeProfile?.id ?: 1L,
+                                        date = date.trim(),
+                                        sleepStart = sleepStart,
+                                        wakeUp = wakeUp,
+                                        durationMinutes = duration,
+                                        quality = quality,
+                                        phoneUsage = phoneUsage,
+                                        reasons = reasonsStr,
+                                        note = note.trim(),
+                                        status = "DONE",
+                                        startedAt = initialRecord?.startedAt ?: System.currentTimeMillis()
+                                    )
+
+                                    coroutineScope.launch {
+                                        val result = viewModel.saveSleepRecord(recordToSave)
+                                        result.fold(
+                                            onSuccess = {
+                                                val msg = if (isEditing) "Catatan tidur berhasil diperbarui" else "Catatan tidur berhasil disimpan"
+                                                snackbarHostState.showSnackbar(msg)
+                                                onSaveComplete()
+                                            },
+                                            onFailure = { err ->
+                                                val errMsg = err.message ?: "Gagal menyimpan catatan."
+                                                generalError = errMsg
+                                                dateError = errMsg
+                                                snackbarHostState.showSnackbar(errMsg)
+                                            }
+                                        )
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = MimpyTheme.colors.primary,
+                            contentColor = MimpyTheme.colors.background
+                        ) {
+                            Text(
+                                text = if (isEditMode) "Simpan Perubahan" else "Simpan Catatan",
+                                style = MimpyTheme.typography.titleMedium
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            ClayButton(
+                                onClick = onBack,
+                                modifier = Modifier.weight(1f),
+                                containerColor = MimpyTheme.colors.primaryContainer,
+                                contentColor = MimpyTheme.colors.textPrimary
+                            ) {
+                                Text(
+                                    text = "Batal",
+                                    style = MimpyTheme.typography.titleMedium
+                                )
+                            }
+
+                            ClayButton(
+                                onClick = {
+                                    if (isEditMode && initialRecord != null) {
+                                        val rec = initialRecord!!
+                                        date = rec.date
+                                        sleepStart = rec.sleepStart
+                                        wakeUp = rec.wakeUp ?: "06:30"
+                                        quality = rec.quality.ifBlank { "Baik" }
+                                        phoneUsage = rec.phoneUsage
+                                        reasonsList = if (rec.reasons.isNotBlank()) {
+                                            rec.reasons.split(",").map { it.trim() }.filter { it.isNotBlank() }
+                                        } else emptyList()
+                                        note = rec.note
+                                    } else {
+                                        date = todayDateString()
+                                        sleepStart = activeProfile?.targetBedtime ?: "22:30"
+                                        wakeUp = activeProfile?.targetWake ?: "06:30"
+                                        quality = "Baik"
+                                        phoneUsage = false
+                                        reasonsList = emptyList()
+                                        note = ""
+                                    }
+                                    dateError = ""
+                                    timeError = ""
+                                    noteError = ""
+                                    generalError = ""
+                                },
+                                modifier = Modifier.weight(1f),
+                                containerColor = MimpyTheme.colors.primaryContainer,
+                                contentColor = MimpyTheme.colors.textPrimary
+                            ) {
+                                Text(
+                                    text = "Reset",
+                                    style = MimpyTheme.typography.titleMedium
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Preview(name = "FormScreen Light Mode", showBackground = true, backgroundColor = 0xFFFDFBF7)
+@Composable
+fun FormScreenLightPreview() {
+    SleepTrackTheme(darkTheme = false) {
+        // FormScreen Preview
+    }
+}
+
+@Preview(name = "FormScreen Night Mode", showBackground = true, backgroundColor = 0xFF141625)
+@Composable
+fun FormScreenNightPreview() {
+    SleepTrackTheme(darkTheme = true) {
+        // FormScreen Preview
     }
 }
