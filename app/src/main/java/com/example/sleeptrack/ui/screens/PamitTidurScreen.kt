@@ -1,7 +1,5 @@
 package com.example.sleeptrack.ui.screens
 
-import android.content.Intent
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,17 +20,29 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableIntStateOf as rememberIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.sleeptrack.formatDuration
+import com.example.sleeptrack.shareTextSafely
+import com.example.sleeptrack.ui.components.ClayButton
 import com.example.sleeptrack.ui.components.ClayCard
+import com.example.sleeptrack.ui.components.ClayChip
 import com.example.sleeptrack.ui.components.MimpyImage
 import com.example.sleeptrack.ui.components.MimpyPose
 import com.example.sleeptrack.ui.components.SoftGradientBackground
 import com.example.sleeptrack.ui.theme.MimpyTheme
 import com.example.sleeptrack.ui.theme.SleepTrackTheme
+import com.example.sleeptrack.ui.viewmodel.SleepViewModel
 
 val PAMIT_TIDUR_TEMPLATES = listOf(
     "Mau off HP dulu ya teman-teman, waktunya istirahat biar besok segar. Good night!",
@@ -44,20 +53,53 @@ val PAMIT_TIDUR_TEMPLATES = listOf(
     "Udah ngantuk berat, mau merem duluan ya. Jangan lupa istirahat juga!"
 )
 
+val JANJI_TIDUR_TEMPLATES = listOf(
+    "Janji tidur malam ini: aku akan tidur pukul {bedtime} dan bangun pukul {wake}. Semangat istirahat juga ya teman-teman!",
+    "Komitmen malam ini: target tidur jam {bedtime}. Semoga besok bisa bangun segar jam {wake}. Good night!",
+    "Malam ini aku janji off gawai lebih awal dan tidur jam {bedtime}. Doakan bisa istirahat nyenyak ya!"
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PamitTidurScreen(
+    viewModel: SleepViewModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val profile by viewModel.profile.collectAsState()
+    val insightReport by viewModel.insightReport.collectAsState()
+
+    var selectedSection by remember { mutableIntStateOf(0) } // 0: Pamit Tidur, 1: Janji Tidur, 2: Gaya Tidur
+
+    var selectedPamitIndex by remember { mutableIntStateOf(0) }
+    var selectedJanjiIndex by remember { mutableIntStateOf(0) }
+
+    val targetBed = profile?.targetBedtime ?: "22:30"
+    val targetWk = profile?.targetWake ?: "06:00"
+
+    val currentJanjiText = remember(selectedJanjiIndex, targetBed, targetWk) {
+        JANJI_TIDUR_TEMPLATES[selectedJanjiIndex]
+            .replace("{bedtime}", targetBed)
+            .replace("{wake}", targetWk)
+    }
+
+    val styleSummaryText = remember(profile, insightReport) {
+        "🌙 Wawasan Tidur Mimpy\n" +
+                "Pengguna: ${profile?.nickname ?: "Mahasiswa"}\n" +
+                "Gaya Tidur: ${insightReport.sleepStyleTitle}\n" +
+                "Keteraturan: ${insightReport.regularityBand} (Simpangan: ${insightReport.bedtimeDeviationMinutes}m)\n" +
+                "Rata-rata Tidur: Pukul ${insightReport.averageBedtime}\n" +
+                "Deskripsi: ${insightReport.sleepStyleDescription}\n\n" +
+                "Yuk pantau tidurmu bersama Mimpy!"
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        text = "Pamit Tidur",
+                        text = "Pamit Tidur & Berbagi",
                         style = MimpyTheme.typography.titleMedium,
                         color = MimpyTheme.colors.textPrimary
                     )
@@ -96,60 +138,233 @@ fun PamitTidurScreen(
                     size = 100.dp
                 )
 
-                Text(
-                    text = "Kirim Pesan Pamit Tidur",
-                    style = MimpyTheme.typography.displayLarge,
-                    color = MimpyTheme.colors.primary
-                )
-
-                Text(
-                    text = "Pilih template pesan di bawah dan bagikan ke grup obrolan (WhatsApp/LINE/Telegram) agar kamu lebih mudah lepas dari gawai:",
-                    style = MimpyTheme.typography.bodyMedium,
-                    color = MimpyTheme.colors.textSecondary
-                )
+                // Section Selector Tabs (No typing)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val sections = listOf("💬 Pamit Tidur", "🎯 Janji Tidur", "⭐ Gaya Tidur")
+                    sections.forEachIndexed { idx, title ->
+                        ClayChip(
+                            selected = selectedSection == idx,
+                            onClick = { selectedSection = idx },
+                            modifier = Modifier.weight(1f),
+                            selectedContainerColor = MimpyTheme.colors.primaryContainer,
+                            selectedContentColor = MimpyTheme.colors.primary
+                        ) {
+                            Text(
+                                text = title,
+                                style = MimpyTheme.typography.labelMedium
+                            )
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                PAMIT_TIDUR_TEMPLATES.forEachIndexed { index, template ->
-                    ClayCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                val sendIntent = Intent().apply {
-                                    action = Intent.ACTION_SEND
-                                    putExtra(Intent.EXTRA_TEXT, template)
-                                    type = "text/plain"
+                when (selectedSection) {
+                    0 -> {
+                        // Section 1: Pamit Tidur (Min 6 Templates)
+                        Text(
+                            text = "Pilih Template Pesan Pamit Tidur",
+                            style = MimpyTheme.typography.headlineMedium,
+                            color = MimpyTheme.colors.primary
+                        )
+
+                        Text(
+                            text = "Pilih template dengan mengetuk chip di bawah (tanpa mengetik), lalu kirim ke grup obrolan:",
+                            style = MimpyTheme.typography.bodyMedium,
+                            color = MimpyTheme.colors.textSecondary
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PAMIT_TIDUR_TEMPLATES.forEachIndexed { idx, template ->
+                                ClayChip(
+                                    selected = selectedPamitIndex == idx,
+                                    onClick = { selectedPamitIndex = idx },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    selectedContainerColor = MimpyTheme.colors.primaryContainer,
+                                    selectedContentColor = MimpyTheme.colors.primary
+                                ) {
+                                    Text(
+                                        text = "Template #${idx + 1}: \"$template\"",
+                                        style = MimpyTheme.typography.labelMedium
+                                    )
                                 }
-                                val shareIntent = Intent.createChooser(sendIntent, "Bagikan Pamit Tidur")
-                                context.startActivity(shareIntent)
-                            },
-                        containerColor = MimpyTheme.colors.surface
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        ClayCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = MimpyTheme.colors.surface
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier.padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Text(
-                                    text = "Template #${index + 1}",
+                                    text = "Pratinjau Pesan Terpilih",
+                                    style = MimpyTheme.typography.labelMedium,
+                                    color = MimpyTheme.colors.textSecondary
+                                )
+                                Text(
+                                    text = "\"${PAMIT_TIDUR_TEMPLATES[selectedPamitIndex]}\"",
                                     style = MimpyTheme.typography.titleMedium,
+                                    color = MimpyTheme.colors.textPrimary
+                                )
+                                ClayButton(
+                                    onClick = {
+                                        shareTextSafely(
+                                            context = context,
+                                            text = PAMIT_TIDUR_TEMPLATES[selectedPamitIndex],
+                                            title = "Bagikan Pamit Tidur"
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    containerColor = MimpyTheme.colors.primary,
+                                    contentColor = MimpyTheme.colors.background
+                                ) {
+                                    Text(
+                                        text = "Kirim Pamit Tidur",
+                                        style = MimpyTheme.typography.titleMedium
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    1 -> {
+                        // Section 2: Janji Tidur ke Teman
+                        Text(
+                            text = "Komitmen Janji Tidur Malam Ini",
+                            style = MimpyTheme.typography.headlineMedium,
+                            color = MimpyTheme.colors.primary
+                        )
+
+                        Text(
+                            text = "Bagikan target tidur dan bangunmu ke teman agar kamu lebih disiplin:",
+                            style = MimpyTheme.typography.bodyMedium,
+                            color = MimpyTheme.colors.textSecondary
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            JANJI_TIDUR_TEMPLATES.forEachIndexed { idx, template ->
+                                ClayChip(
+                                    selected = selectedJanjiIndex == idx,
+                                    onClick = { selectedJanjiIndex = idx },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    selectedContainerColor = MimpyTheme.colors.primaryContainer,
+                                    selectedContentColor = MimpyTheme.colors.primary
+                                ) {
+                                    Text(
+                                        text = "Janji #${idx + 1}",
+                                        style = MimpyTheme.typography.labelMedium
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        ClayCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = MimpyTheme.colors.surface
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = "Pratinjau Janji Tidur",
+                                    style = MimpyTheme.typography.labelMedium,
+                                    color = MimpyTheme.colors.textSecondary
+                                )
+                                Text(
+                                    text = "\"$currentJanjiText\"",
+                                    style = MimpyTheme.typography.titleMedium,
+                                    color = MimpyTheme.colors.textPrimary
+                                )
+                                ClayButton(
+                                    onClick = {
+                                        shareTextSafely(
+                                            context = context,
+                                            text = currentJanjiText,
+                                            title = "Bagikan Janji Tidur"
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    containerColor = MimpyTheme.colors.primary,
+                                    contentColor = MimpyTheme.colors.background
+                                ) {
+                                    Text(
+                                        text = "Bagikan Janji Tidur",
+                                        style = MimpyTheme.typography.titleMedium
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    2 -> {
+                        // Section 3: Share Weekly Sleep Style Card as Text
+                        Text(
+                            text = "Bagikan Kartu Gaya Tidur",
+                            style = MimpyTheme.typography.headlineMedium,
+                            color = MimpyTheme.colors.primary
+                        )
+
+                        Text(
+                            text = "Bagikan ringkasan pencapaian wawasan tidur mingguanmu:",
+                            style = MimpyTheme.typography.bodyMedium,
+                            color = MimpyTheme.colors.textSecondary
+                        )
+
+                        ClayCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = MimpyTheme.colors.surface
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = "Arketipe: ${insightReport.sleepStyleTitle}",
+                                    style = MimpyTheme.typography.headlineMedium,
                                     color = MimpyTheme.colors.primary
                                 )
-                                Icon(
-                                    imageVector = Icons.Default.Share,
-                                    contentDescription = "Bagikan",
-                                    tint = MimpyTheme.colors.primary
+                                Text(
+                                    text = insightReport.sleepStyleDescription,
+                                    style = MimpyTheme.typography.bodyMedium,
+                                    color = MimpyTheme.colors.textPrimary
                                 )
+                                Text(
+                                    text = "Pita Keteraturan: ${insightReport.regularityBand} (Rata-rata tidur: ${insightReport.averageBedtime})",
+                                    style = MimpyTheme.typography.labelMedium,
+                                    color = MimpyTheme.colors.textSecondary
+                                )
+
+                                Spacer(modifier = Modifier.height(4.dp))
+
+                                ClayButton(
+                                    onClick = {
+                                        shareTextSafely(
+                                            context = context,
+                                            text = styleSummaryText,
+                                            title = "Bagikan Gaya Tidur"
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    containerColor = MimpyTheme.colors.primary,
+                                    contentColor = MimpyTheme.colors.background
+                                ) {
+                                    Text(
+                                        text = "Bagikan Gaya Tidur",
+                                        style = MimpyTheme.typography.titleMedium
+                                    )
+                                }
                             }
-                            Text(
-                                text = "\"$template\"",
-                                style = MimpyTheme.typography.bodyMedium,
-                                color = MimpyTheme.colors.textPrimary
-                            )
                         }
                     }
                 }

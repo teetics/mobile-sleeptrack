@@ -197,6 +197,7 @@ fun AppNavHost(
         // Pamit Tidur
         composable(Screen.PamitTidur.route) {
             PamitTidurScreen(
+                viewModel = viewModel,
                 onBack = { navController.popBackStack() }
             )
         }

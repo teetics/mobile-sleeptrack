@@ -121,3 +121,23 @@ fun formatDuration(minutes: Int?): String {
     val mins = minutes % 60
     return if (mins == 0) "${hours}j" else "${hours}j ${mins}m"
 }
+
+fun shareTextSafely(
+    context: android.content.Context,
+    text: String,
+    title: String = "Bagikan ke Teman",
+    onFallback: (String) -> Unit = {}
+) {
+    try {
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, text)
+        }
+        val chooser = android.content.Intent.createChooser(intent, title)
+        context.startActivity(chooser)
+    } catch (e: android.content.ActivityNotFoundException) {
+        onFallback("Tidak ditemukan aplikasi untuk berbagi di perangkat ini.")
+    } catch (e: Exception) {
+        onFallback("Gagal membagikan teks: ${e.message}")
+    }
+}

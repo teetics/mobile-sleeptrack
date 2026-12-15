@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.sleeptrack.SleepInsightsEngine
+import com.example.sleeptrack.shareTextSafely
+import com.example.sleeptrack.ui.components.ClayButton
 import com.example.sleeptrack.ui.components.ClayCard
 import com.example.sleeptrack.ui.components.ClayChip
 import com.example.sleeptrack.ui.components.MimpyImage
@@ -30,6 +32,7 @@ import com.example.sleeptrack.ui.components.SoftGradientBackground
 import com.example.sleeptrack.ui.theme.MimpyTheme
 import com.example.sleeptrack.ui.theme.SleepTrackTheme
 import com.example.sleeptrack.ui.viewmodel.SleepViewModel
+import androidx.compose.ui.platform.LocalContext
 
 private fun poseFromString(poseStr: String?): MimpyPose = when (poseStr) {
     "mimpy_segar" -> MimpyPose.FRESH
@@ -84,6 +87,9 @@ fun InsightsScreen(
             }
 
             // 1. Weekly Sleep Style Card
+            val profile by viewModel.profile.collectAsState()
+            val context = LocalContext.current
+
             ClayCard(
                 modifier = Modifier.fillMaxWidth(),
                 containerColor = MimpyTheme.colors.surface
@@ -107,6 +113,29 @@ fun InsightsScreen(
                         style = MimpyTheme.typography.bodyMedium,
                         color = MimpyTheme.colors.textPrimary
                     )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    ClayButton(
+                        onClick = {
+                            val shareText = "🌙 Wawasan Tidur Mimpy\n" +
+                                    "Pengguna: ${profile?.nickname ?: "Mahasiswa"}\n" +
+                                    "Gaya Tidur: ${insightReport.sleepStyleTitle}\n" +
+                                    "Keteraturan: ${insightReport.regularityBand} (Simpangan: ${insightReport.bedtimeDeviationMinutes}m)\n" +
+                                    "Rata-rata Tidur: Pukul ${insightReport.averageBedtime}\n" +
+                                    "Deskripsi: ${insightReport.sleepStyleDescription}\n\n" +
+                                    "Yuk pantau tidurmu bersama Mimpy!"
+                            shareTextSafely(context, shareText, "Bagikan Gaya Tidur")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = MimpyTheme.colors.primaryContainer,
+                        contentColor = MimpyTheme.colors.textPrimary
+                    ) {
+                        Text(
+                            text = "Bagikan Gaya Tidur",
+                            style = MimpyTheme.typography.titleMedium
+                        )
+                    }
                 }
             }
 
