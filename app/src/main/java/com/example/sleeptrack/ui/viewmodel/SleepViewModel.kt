@@ -402,4 +402,109 @@ class SleepViewModel(
     suspend fun getProfileById(id: Long): ProfileEntity? {
         return repository.getProfileById(id)
     }
+
+    fun updateProfileInfo(
+        nickname: String,
+        avatarId: Int,
+        targetBedtime: String,
+        targetWake: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val nameErr = validateNickname(nickname)
+        if (nameErr != null) {
+            onError(nameErr)
+            return
+        }
+        val currentProfile = profile.value
+        if (currentProfile == null) {
+            onError("Profil aktif tidak ditemukan.")
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                val updated = currentProfile.copy(
+                    nickname = nickname.trim(),
+                    avatarId = avatarId,
+                    targetBedtime = targetBedtime,
+                    targetWake = targetWake
+                )
+                repository.updateProfile(updated)
+                onSuccess()
+            } catch (e: Exception) {
+                onError(e.message ?: "Gagal memperbarui profil.")
+            }
+        }
+    }
+
+    fun changeProfilePin(
+        oldPin: String,
+        newPin: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val currentProfile = profile.value
+        if (currentProfile == null) {
+            onError("Profil aktif tidak ditemukan.")
+            return
+        }
+
+        if (!PinSecurity.verifyPin(oldPin, currentProfile.salt, currentProfile.pinHash)) {
+            onError("PIN lama tidak sesuai")
+            return
+        }
+
+        if (!PinSecurity.isValidPinFormat(newPin)) {
+            onError("PIN baru harus terdiri dari 4 digit angka.")
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                val newSalt = PinSecurity.generateSalt()
+                val newHash = PinSecurity.hashPin(newPin, newSalt)
+                val updated = currentProfile.copy(
+                    salt = newSalt,
+                    pinHash = newHash
+                )
+                repository.updateProfile(updated)
+                onSuccess()
+            } catch (e: Exception) {
+                onError(e.message ?: "Gagal mengubah PIN.")
+            }
+        }
+    }
+
+    fun seedDemoData(onSuccess: () -> Unit, onError: (String) -> Unit) {
+        val profileId = _activeProfileId.value
+        if (profileId <= 0L) {
+            onError("Profil aktif tidak ditemukan.")
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                com.example.sleeptrack.data.DemoData.seed(repository, profileId)
+                onSuccess()
+            } catch (e: Exception) {
+                onError(e.message ?: "Gagal mengisi data demo.")
+            }
+        }
+    }
+
+    fun logout(onComplete: () -> Unit) {
+        sessionManager.clearSession()
+        _activeProfileId.value = -1L
+        onComplete()
+    }
+
+    fun wipeAllData(onComplete: () -> Unit) {
+        viewModelScope.launch {
+            repository.wipeEverything()
+            sessionManager.clearSession()
+            _activeProfileId.value = -1L
+            onComplete()
+        }
+    }
 }

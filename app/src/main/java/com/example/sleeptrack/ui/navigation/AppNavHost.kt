@@ -32,7 +32,10 @@ import com.example.sleeptrack.ui.screens.GoodNightScreen
 import com.example.sleeptrack.ui.screens.HistoryScreen
 import com.example.sleeptrack.ui.screens.HomeScreen
 import com.example.sleeptrack.ui.screens.InsightsScreen
+import com.example.sleeptrack.ui.screens.AboutScreen
 import com.example.sleeptrack.ui.screens.OnboardingScreen
+import com.example.sleeptrack.ui.screens.PamitTidurScreen
+import com.example.sleeptrack.ui.screens.ProfileScreen
 import com.example.sleeptrack.ui.screens.PamitTidurScreen
 import com.example.sleeptrack.ui.screens.ProfileScreen
 import com.example.sleeptrack.ui.theme.MimpyTheme
@@ -122,7 +125,24 @@ fun AppNavHost(
         composable(Screen.Profile.route) {
             ProfileScreen(
                 viewModel = viewModel,
-                onNavigateToAuth = { navController.navigate(Screen.Auth.route) }
+                onNavigateToAbout = { navController.navigate(Screen.About.route) },
+                onNavigateToAuth = {
+                    navController.navigate(Screen.Auth.route) {
+                        popUpTo(Screen.Home.route) { inclusive = true }
+                    }
+                },
+                onNavigateToOnboarding = {
+                    navController.navigate(Screen.Onboarding.route) {
+                        popUpTo(Screen.Home.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        // About Screen
+        composable(Screen.About.route) {
+            AboutScreen(
+                onBack = { navController.popBackStack() }
             )
         }
 

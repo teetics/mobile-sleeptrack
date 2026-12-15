@@ -46,6 +46,7 @@ sealed class Screen(
     object GoodMorning : Screen(route = "good_morning")
     object CatchUp : Screen(route = "catch_up")
     object PamitTidur : Screen(route = "pamit_tidur")
+    object About : Screen(route = "about")
 
     object Form : Screen(route = "form?recordId={recordId}") {
         fun createRoute(recordId: Long? = null): String {

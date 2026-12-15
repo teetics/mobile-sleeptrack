@@ -28,4 +28,7 @@ interface ProfileDao {
 
     @Delete
     suspend fun delete(profile: ProfileEntity)
+
+    @Query("DELETE FROM profiles")
+    suspend fun deleteAll()
 }
