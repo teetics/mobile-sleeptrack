@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.sleeptrack.PinSecurity
+import com.example.sleeptrack.SleepInsightReport
 import com.example.sleeptrack.SleepInsightsEngine
 import com.example.sleeptrack.data.AppDatabase
 import com.example.sleeptrack.data.ProfileEntity
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -69,6 +71,15 @@ class SleepViewModel(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
+        )
+
+    val insightReport: StateFlow<SleepInsightReport> =
+        allRecords.map { records ->
+            SleepInsightsEngine.analyze(records)
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = SleepInsightsEngine.analyze(emptyList())
         )
 
     @OptIn(ExperimentalCoroutinesApi::class)
