@@ -24,12 +24,16 @@ import com.example.sleeptrack.ui.components.MimpyImage
 import com.example.sleeptrack.ui.components.MimpyPose
 import com.example.sleeptrack.ui.components.SoftGradientBackground
 import com.example.sleeptrack.ui.screens.AuthScreen
+import com.example.sleeptrack.ui.screens.CatchUpScreen
 import com.example.sleeptrack.ui.screens.DetailScreen
 import com.example.sleeptrack.ui.screens.FormScreen
+import com.example.sleeptrack.ui.screens.GoodMorningScreen
+import com.example.sleeptrack.ui.screens.GoodNightScreen
 import com.example.sleeptrack.ui.screens.HistoryScreen
 import com.example.sleeptrack.ui.screens.HomeScreen
 import com.example.sleeptrack.ui.screens.InsightsScreen
 import com.example.sleeptrack.ui.screens.OnboardingScreen
+import com.example.sleeptrack.ui.screens.PamitTidurScreen
 import com.example.sleeptrack.ui.screens.ProfileScreen
 import com.example.sleeptrack.ui.theme.MimpyTheme
 import com.example.sleeptrack.ui.viewmodel.SleepViewModel
@@ -90,7 +94,11 @@ fun AppNavHost(
             HomeScreen(
                 viewModel = viewModel,
                 onNavigateToForm = { navController.navigate(Screen.Form.createRoute()) },
-                onNavigateToAuth = { navController.navigate(Screen.Auth.route) }
+                onNavigateToAuth = { navController.navigate(Screen.Auth.route) },
+                onNavigateToGoodNight = { navController.navigate(Screen.GoodNight.route) },
+                onNavigateToGoodMorning = { navController.navigate(Screen.GoodMorning.route) },
+                onNavigateToCatchUp = { navController.navigate(Screen.CatchUp.route) },
+                onNavigateToPamit = { navController.navigate(Screen.PamitTidur.route) }
             )
         }
 
@@ -151,6 +159,45 @@ fun AppNavHost(
                         navController.popBackStack()
                     }
                 }
+            )
+        }
+
+        // Ritual Selamat Malam
+        composable(Screen.GoodNight.route) {
+            GoodNightScreen(
+                viewModel = viewModel,
+                onNavigateToPamit = { navController.navigate(Screen.PamitTidur.route) },
+                onNavigateToGoodMorning = { navController.navigate(Screen.GoodMorning.route) },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        // Ritual Selamat Pagi
+        composable(Screen.GoodMorning.route) {
+            GoodMorningScreen(
+                viewModel = viewModel,
+                onCompleteSuccess = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Home.route) { inclusive = true }
+                    }
+                },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        // Isi Susulan
+        composable(Screen.CatchUp.route) {
+            CatchUpScreen(
+                viewModel = viewModel,
+                onSaveSuccess = { navController.popBackStack() },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        // Pamit Tidur
+        composable(Screen.PamitTidur.route) {
+            PamitTidurScreen(
+                onBack = { navController.popBackStack() }
             )
         }
 

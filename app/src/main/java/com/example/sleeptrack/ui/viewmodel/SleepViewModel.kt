@@ -40,6 +40,9 @@ class SleepViewModel(
     private val _activeProfileId = MutableStateFlow<Long>(sessionManager.activeProfileId)
     val activeProfileId: StateFlow<Long> = _activeProfileId.asStateFlow()
 
+    private val _isSubmitting = MutableStateFlow(false)
+    val isSubmitting: StateFlow<Boolean> = _isSubmitting.asStateFlow()
+
     val allProfiles: StateFlow<List<ProfileEntity>?> =
         repository.getAllProfiles()
             .stateIn(
@@ -188,6 +191,171 @@ class SleepViewModel(
             Result.failure(Exception("Catatan untuk tanggal ini sudah ada."))
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    fun startGoodNightRitual(onSuccess: () -> Unit, onError: (String) -> Unit) {
+        if (_isSubmitting.value) return
+        val profileId = _activeProfileId.value
+        if (profileId <= 0L) {
+            onError("Profil aktif tidak ditemukan.")
+            return
+        }
+
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            try {
+                val existingOpen = repository.getOpenRecord(profileId)
+                if (existingOpen != null) {
+                    onSuccess()
+                } else {
+                    val nowMillis = System.currentTimeMillis()
+                    val today = com.example.sleeptrack.todayDateString(nowMillis)
+                    val currentTime = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(nowMillis))
+
+                    val record = SleepRecordEntity(
+                        profileId = profileId,
+                        date = today,
+                        sleepStart = currentTime,
+                        wakeUp = null,
+                        durationMinutes = null,
+                        quality = "Baik",
+                        phoneUsage = false,
+                        reasons = "",
+                        note = "",
+                        status = "OPEN",
+                        startedAt = nowMillis
+                    )
+                    repository.insertRecord(record)
+                    onSuccess()
+                }
+            } catch (e: Exception) {
+                onError(e.message ?: "Gagal memulai ritual malam.")
+            } finally {
+                _isSubmitting.value = false
+            }
+        }
+    }
+
+    fun isOver16Hours(record: SleepRecordEntity?): Boolean {
+        if (record == null || record.status != "OPEN") return false
+        val diffMillis = System.currentTimeMillis() - record.startedAt
+        return diffMillis > 16L * 3600L * 1000L
+    }
+
+    fun completeGoodMorningRitual(
+        wakeUp: String,
+        quality: String,
+        reasons: List<String>,
+        phoneUsage: Boolean,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        if (_isSubmitting.value) return
+        val profileId = _activeProfileId.value
+        if (profileId <= 0L) {
+            onError("Profil aktif tidak ditemukan.")
+            return
+        }
+
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            try {
+                val openRec = repository.getOpenRecord(profileId)
+                if (openRec == null) {
+                    onError("Tidak ada sesi tidur aktif (OPEN).")
+                    return@launch
+                }
+
+                val duration = com.example.sleeptrack.calculateSleepDuration(openRec.sleepStart, wakeUp)
+                if (duration == null) {
+                    onError("Waktu tidur atau bangun tidak valid.")
+                    return@launch
+                }
+                if (duration !in 60..960) {
+                    onError("Durasi tidur harus antara 1 jam sampai 16 jam.")
+                    return@launch
+                }
+
+                val updated = openRec.copy(
+                    wakeUp = wakeUp,
+                    durationMinutes = duration,
+                    quality = quality,
+                    reasons = reasons.joinToString(","),
+                    phoneUsage = phoneUsage,
+                    status = "DONE"
+                )
+
+                repository.updateRecord(updated)
+                onSuccess()
+            } catch (e: Exception) {
+                onError(e.message ?: "Gagal menyelesaikan ritual pagi.")
+            } finally {
+                _isSubmitting.value = false
+            }
+        }
+    }
+
+    fun saveCatchUpRecord(
+        date: String,
+        sleepStart: String,
+        wakeUp: String,
+        quality: String,
+        reasons: List<String>,
+        phoneUsage: Boolean,
+        note: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        if (_isSubmitting.value) return
+        val profileId = _activeProfileId.value
+        if (profileId <= 0L) {
+            onError("Profil aktif tidak ditemukan.")
+            return
+        }
+
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            try {
+                val isDup = repository.isDateDuplicate(profileId, date)
+                val valErr = com.example.sleeptrack.validateSleepRecord(
+                    date = date,
+                    sleepStart = sleepStart,
+                    wakeUp = wakeUp,
+                    quality = quality,
+                    note = note,
+                    reasons = reasons,
+                    isDuplicateDate = isDup
+                )
+                if (valErr != null) {
+                    onError(valErr)
+                    return@launch
+                }
+
+                val duration = com.example.sleeptrack.calculateSleepDuration(sleepStart, wakeUp) ?: 480
+                val record = SleepRecordEntity(
+                    profileId = profileId,
+                    date = date.trim(),
+                    sleepStart = sleepStart,
+                    wakeUp = wakeUp,
+                    durationMinutes = duration,
+                    quality = quality,
+                    phoneUsage = phoneUsage,
+                    reasons = reasons.joinToString(","),
+                    note = note.trim(),
+                    status = "DONE",
+                    startedAt = System.currentTimeMillis()
+                )
+
+                repository.insertRecord(record)
+                onSuccess()
+            } catch (e: android.database.sqlite.SQLiteConstraintException) {
+                onError("Catatan untuk tanggal ini sudah ada.")
+            } catch (e: Exception) {
+                onError(e.message ?: "Gagal menyimpan isi susulan.")
+            } finally {
+                _isSubmitting.value = false
+            }
         }
     }
 

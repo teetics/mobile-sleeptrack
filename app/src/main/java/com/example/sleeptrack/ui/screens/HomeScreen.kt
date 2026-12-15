@@ -29,10 +29,15 @@ fun HomeScreen(
     viewModel: SleepViewModel,
     onNavigateToForm: () -> Unit,
     onNavigateToAuth: () -> Unit,
+    onNavigateToGoodNight: () -> Unit,
+    onNavigateToGoodMorning: () -> Unit,
+    onNavigateToCatchUp: () -> Unit,
+    onNavigateToPamit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val totalCount by viewModel.totalCount.collectAsState()
     val avgDuration by viewModel.averageDuration.collectAsState()
+    val openRecord by viewModel.openRecord.collectAsState()
 
     val averageHours = (avgDuration?.toInt() ?: 0) / 60
     val averageMinutes = (avgDuration?.toInt() ?: 0) % 60
@@ -67,6 +72,40 @@ fun HomeScreen(
                 pose = MimpyPose.HAPPY,
                 size = 80.dp
             )
+        }
+
+        // Active Session Banner if OPEN record exists
+        if (openRecord != null) {
+            ClayCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState(), enabled = false),
+                containerColor = MimpyTheme.colors.primaryContainer,
+                onClick = onNavigateToGoodNight
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Sesi Tidur Aktif (OPEN)",
+                            style = MimpyTheme.typography.titleMedium,
+                            color = MimpyTheme.colors.primary
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Mulai sejak ${openRecord?.sleepStart}. Ketuk untuk ke Ritual Malam / Pagi.",
+                            style = MimpyTheme.typography.bodyMedium,
+                            color = MimpyTheme.colors.textPrimary
+                        )
+                    }
+                    MimpyImage(pose = MimpyPose.SLEEPING, size = 50.dp, floatingEnabled = false)
+                }
+            }
         }
 
         ClayCard(
@@ -134,27 +173,75 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Aksi Cepat",
+                    text = "Ritual & Aksi",
                     style = MimpyTheme.typography.headlineMedium,
                     color = MimpyTheme.colors.textPrimary
                 )
 
                 ClayButton(
-                    onClick = onNavigateToForm,
+                    onClick = onNavigateToGoodNight,
                     modifier = Modifier.fillMaxWidth(),
                     containerColor = MimpyTheme.colors.primary
                 ) {
                     Text(
-                        text = "+ Tambah Catatan Tidur (Form)",
+                        text = "🌙 Ritual Selamat Malam",
                         style = MimpyTheme.typography.titleMedium,
                         color = MimpyTheme.colors.background
                     )
                 }
 
                 ClayButton(
-                    onClick = onNavigateToAuth,
+                    onClick = onNavigateToGoodMorning,
                     modifier = Modifier.fillMaxWidth(),
                     containerColor = MimpyTheme.colors.primaryContainer
+                ) {
+                    Text(
+                        text = "☀️ Ritual Selamat Pagi",
+                        style = MimpyTheme.typography.titleMedium,
+                        color = MimpyTheme.colors.textPrimary
+                    )
+                }
+
+                ClayButton(
+                    onClick = onNavigateToCatchUp,
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MimpyTheme.colors.surface
+                ) {
+                    Text(
+                        text = "📅 Isi Susulan Tidur",
+                        style = MimpyTheme.typography.titleMedium,
+                        color = MimpyTheme.colors.textPrimary
+                    )
+                }
+
+                ClayButton(
+                    onClick = onNavigateToPamit,
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MimpyTheme.colors.primaryContainer
+                ) {
+                    Text(
+                        text = "💬 Kirim Pamit Tidur",
+                        style = MimpyTheme.typography.titleMedium,
+                        color = MimpyTheme.colors.textPrimary
+                    )
+                }
+
+                ClayButton(
+                    onClick = onNavigateToForm,
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MimpyTheme.colors.surface
+                ) {
+                    Text(
+                        text = "+ Tambah Catatan Tidur (Form)",
+                        style = MimpyTheme.typography.titleMedium,
+                        color = MimpyTheme.colors.textPrimary
+                    )
+                }
+
+                ClayButton(
+                    onClick = onNavigateToAuth,
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MimpyTheme.colors.surface
                 ) {
                     Text(
                         text = "Ke Layar Autentikasi / PIN (Auth)",

@@ -42,6 +42,11 @@ sealed class Screen(
 
     object Auth : Screen(route = "auth")
 
+    object GoodNight : Screen(route = "good_night")
+    object GoodMorning : Screen(route = "good_morning")
+    object CatchUp : Screen(route = "catch_up")
+    object PamitTidur : Screen(route = "pamit_tidur")
+
     object Form : Screen(route = "form?recordId={recordId}") {
         fun createRoute(recordId: Long? = null): String {
             return if (recordId != null) "form?recordId=$recordId" else "form"
