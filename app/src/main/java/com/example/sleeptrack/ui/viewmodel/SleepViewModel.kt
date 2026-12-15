@@ -218,6 +218,8 @@ class SleepViewModel(
         return repository.getRecordById(id)
     }
 
+    fun observeRecordById(id: Long) = repository.observeRecordById(id)
+
     suspend fun getProfileById(id: Long): ProfileEntity? {
         return repository.getProfileById(id)
     }

@@ -27,6 +27,8 @@ class SleepRepository(
 
     suspend fun getRecordById(id: Long): SleepRecordEntity? = sleepRecordDao.getById(id)
 
+    fun observeRecordById(id: Long): Flow<SleepRecordEntity?> = sleepRecordDao.observeById(id)
+
     suspend fun updateRecord(record: SleepRecordEntity) = sleepRecordDao.update(record)
 
     suspend fun deleteRecord(record: SleepRecordEntity) = sleepRecordDao.delete(record)

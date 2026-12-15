@@ -20,6 +20,9 @@ interface SleepRecordDao {
     @Query("SELECT * FROM sleep_records WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): SleepRecordEntity?
 
+    @Query("SELECT * FROM sleep_records WHERE id = :id LIMIT 1")
+    fun observeById(id: Long): Flow<SleepRecordEntity?>
+
     @Update
     suspend fun update(record: SleepRecordEntity)
 
